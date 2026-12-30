@@ -28,4 +28,3 @@ class Plane extends LitElement {
   }
 }
 customElements.define('lif-plane',Plane)
-

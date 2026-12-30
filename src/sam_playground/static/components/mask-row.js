@@ -13,4 +13,3 @@ class MaskRow extends LitElement {
   }
 }
 customElements.define('mask-row',MaskRow)
-
