@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segmentation methods · SAM Playground</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="experiments.css">
+<link rel="stylesheet" href="methods.css">
+</head>
+<body>
+<header>
+  <img src="icon.svg" width="34" alt=""><h1>Segmentation methods</h1>
+  <span class="chip">Microscopy</span>
+  <nav><a class="switch" href="experiments.html">All results</a><a class="switch" href="review.html">Review cases</a></nav>
+</header>
+<p>Each run covers the full field across nine Z planes. The descriptions list changes from each model’s baseline. Agreement with Cellpose measures overlap. Accuracy still needs visual review or reference labels.</p>
+<nav class="links" aria-label="Jump to method">
+  <a href="#cp">Cellpose</a><a href="#sam-model">SAM 3.1</a><a href="#replays">A2 replays</a><a href="#hybrid">Hybrid</a>
+</nav>
+<section id="cp">
+<h2>Cellpose · 3D segmentation</h2>
+<p>Cellpose predicts which voxels belong to objects and which direction each voxel should move. Voxels that converge on the same center form a 3D object. CP1 saved these predictions so later CP runs could rebuild masks without running the network again.</p>
+<dl>
+<div id="Cellpose"><dt><a href="#Cellpose">Cellpose</a></dt><dd>Combines predictions from three perpendicular views, accounting for the wider spacing between Z planes. Uses a score threshold of 0, no flow smoothing, 200 steps and a minimum of 15 voxels.</dd></div>
+</dl>
+<h3>Foreground threshold</h3>
+<p>Lower scores admit more faint signal and potentially more background. Higher scores can trim boundaries or lose dim nuclei. These scores are in model units.</p>
+<dl>
+<div id="CP1"><dt><a href="#CP1">CP1</a></dt><dd>Lowers the threshold to −1 to include weaker signal.</dd></div>
+<div id="CP2"><dt><a href="#CP2">CP2</a></dt><dd>Raises the threshold to +1 to exclude uncertain voxels.</dd></div>
+<div id="CP04"><dt><a href="#CP04">CP04</a></dt><dd>Uses −0.5, halfway from the baseline to CP1.</dd></div>
+<div id="CP05"><dt><a href="#CP05">CP05</a></dt><dd>Uses +0.5, halfway from the baseline to CP2.</dd></div>
+<div id="CP17"><dt><a href="#CP17">CP17</a></dt><dd>Tests a small increase in sensitivity at −0.25.</dd></div>
+<div id="CP18"><dt><a href="#CP18">CP18</a></dt><dd>Tests a small increase in selectivity at +0.25.</dd></div>
+<div id="CP19"><dt><a href="#CP19">CP19</a></dt><dd>Admits the weakest signal in this series at −1.5.</dd></div>
+<div id="CP20"><dt><a href="#CP20">CP20</a></dt><dd>Applies the strictest cutoff in this series at +1.5.</dd></div>
+</dl>
+<h3>Flow smoothing</h3>
+<p>Gaussian smoothing averages neighboring directions before grouping voxels. It can reduce fragmentation but may merge nearby nuclei. Values give the Gaussian width in voxels along Z, Y and X, in that order.</p>
+<dl>
+<div id="CP3"><dt><a href="#CP3">CP3</a></dt><dd>Uses 0.25 / 1 / 1 to smooth within planes with little mixing across depth.</dd></div>
+<div id="CP06"><dt><a href="#CP06">CP06</a></dt><dd>Halves CP3’s smoothing widths to 0.125 / 0.5 / 0.5.</dd></div>
+<div id="CP07"><dt><a href="#CP07">CP07</a></dt><dd>Smooths only within each plane at 0 / 1 / 1.</dd></div>
+<div id="CP08"><dt><a href="#CP08">CP08</a></dt><dd>Increases smoothing across planes to 0.5 / 1 / 1.</dd></div>
+<div id="CP09"><dt><a href="#CP09">CP09</a></dt><dd>Widens the in-plane average to 0.25 / 1.5 / 1.5.</dd></div>
+<div id="CP10"><dt><a href="#CP10">CP10</a></dt><dd>Tests the strongest in-plane smoothing at 0.25 / 2 / 2.</dd></div>
+</dl>
+<h3>Object size and reconstruction</h3>
+<dl>
+<div id="CP11"><dt><a href="#CP11">CP11</a></dt><dd>Discards objects smaller than 50 voxels to remove tiny fragments.</dd></div>
+<div id="CP12"><dt><a href="#CP12">CP12</a></dt><dd>Raises the minimum to 100 voxels to filter more small objects.</dd></div>
+<div id="CP13"><dt><a href="#CP13">CP13</a></dt><dd>Requires 200 voxels, which may also remove small or partially visible nuclei.</dd></div>
+<div id="CP14"><dt><a href="#CP14">CP14</a></dt><dd>Stops after 100 steps to see whether voxels converge sooner.</dd></div>
+<div id="CP15"><dt><a href="#CP15">CP15</a></dt><dd>Allows 300 steps for voxels farther from the center.</dd></div>
+<div id="CP16"><dt><a href="#CP16">CP16</a></dt><dd>Doubles the baseline to 400 steps to test whether longer paths change object boundaries.</dd></div>
+</dl>
+<h3>Combined settings</h3>
+<dl>
+<div id="CP21"><dt><a href="#CP21">CP21</a></dt><dd>Applies CP3 smoothing with a −0.5 threshold to include weaker edges.</dd></div>
+<div id="CP22"><dt><a href="#CP22">CP22</a></dt><dd>Applies CP3 smoothing with a +0.5 threshold to favor stronger signal.</dd></div>
+<div id="CP23"><dt><a href="#CP23">CP23</a></dt><dd>Admits weaker signal at −0.5 and filters out objects below 100 voxels.</dd></div>
+<div id="CP24"><dt><a href="#CP24">CP24</a></dt><dd>Requires +0.5 and at least 50 voxels to suppress weak or tiny detections.</dd></div>
+<div id="CP25"><dt><a href="#CP25">CP25</a></dt><dd>Combines CP3 smoothing with a 100-voxel minimum to remove residual fragments.</dd></div>
+<div id="CP26"><dt><a href="#CP26">CP26</a></dt><dd>Tests whether 100 steps suffice after CP3 smoothing.</dd></div>
+<div id="CP27"><dt><a href="#CP27">CP27</a></dt><dd>Allows 300 steps after CP3 smoothing to test longer paths.</dd></div>
+</dl>
+</section>
+<section id="sam-model">
+<h2>SAM 3.1 · Slice-by-slice segmentation</h2>
+<p>SAM finds objects matching a text prompt in overlapping tiles on each plane. The app stitches tiles together and links masks one-to-one across adjacent planes. It measures overlap as the shared area divided by the combined area (IoU).</p>
+<dl>
+<div id="SAM"><dt><a href="#SAM">SAM</a></dt><dd>Prompts “nucleus” on 256 × 256 grayscale tiles with at least 48 px overlap. Requires 11% confidence, limits each mask to 11% of the tile and links planes at 20% IoU.</dd></div>
+</dl>
+<h3>Tile size and overlap</h3>
+<p>Smaller tiles make nuclei appear larger to the model. Larger tiles show more surrounding tissue. More overlap gives the model another view of objects near tile edges.</p>
+<dl>
+<div id="A1"><dt><a href="#A1">A1</a></dt><dd>Uses the closest view, 128 px square with 32 px overlap.</dd></div>
+<div id="A2"><dt><a href="#A2">A2</a></dt><dd>Uses 192 px tiles with 48 px overlap. Its saved predictions supply the E runs and H1.</dd></div>
+<div id="A3"><dt><a href="#A3">A3</a></dt><dd>Keeps 256 px tiles and increases overlap to 128 px to test edge effects.</dd></div>
+<div id="A4"><dt><a href="#A4">A4</a></dt><dd>Shows the widest view with 384 px tiles and 96 px overlap.</dd></div>
+</dl>
+<h3>Image contrast</h3>
+<p>The baseline sets black and white levels from the 1st and 99.8th percentiles across all nine planes of each tile.</p>
+<dl>
+<div id="B1"><dt><a href="#B1">B1</a></dt><dd>Boosts local contrast with contrast-limited adaptive histogram equalization (CLAHE) to reveal faint boundaries.</dd></div>
+<div id="B2"><dt><a href="#B2">B2</a></dt><dd>Subtracts a blurred copy (Gaussian width 12 px) to suppress uneven background.</dd></div>
+<div id="B3"><dt><a href="#B3">B3</a></dt><dd>Brightens dim and midrange intensities with a gamma of 0.6.</dd></div>
+<div id="B4"><dt><a href="#B4">B4</a></dt><dd>Subtracts the background before enhancing local contrast with CLAHE.</dd></div>
+<div id="B5"><dt><a href="#B5">B5</a></dt><dd>Uses one intensity scale for the entire stack so neighboring tiles have consistent brightness.</dd></div>
+</dl>
+<h3>Three views of channel 10</h3>
+<p>These runs put different views of the same stain into the model’s red, green and blue inputs.</p>
+<dl>
+<div id="C1"><dt><a href="#C1">C1</a></dt><dd>Uses the previous, current and next planes to expose changes with depth.</dd></div>
+<div id="C2"><dt><a href="#C2">C2</a></dt><dd>Pairs the current plane with the maximum and mean intensity across the three-plane window.</dd></div>
+<div id="C3"><dt><a href="#C3">C3</a></dt><dd>Combines the original grayscale view, local contrast enhancement and background subtraction.</dd></div>
+</dl>
+<h3>Text prompts</h3>
+<dl>
+<div id="D1"><dt><a href="#D1">D1</a></dt><dd>“Cell nucleus” adds biological context to the baseline prompt.</dd></div>
+<div id="D2"><dt><a href="#D2">D2</a></dt><dd>“Fluorescent nucleus” names both the target and its appearance.</dd></div>
+<div id="D3"><dt><a href="#D3">D3</a></dt><dd>“Bright oval” asks for a specific shape and brightness.</dd></div>
+<div id="D4"><dt><a href="#D4">D4</a></dt><dd>“White blob” tests a looser visual description for irregular shapes.</dd></div>
+</dl>
+</section>
+<section id="replays">
+<h2>A2 replays · Filtering and linking</h2>
+<p>These runs reuse A2’s saved predictions at 192 px. Their timings exclude the original SAM inference.</p>
+<dl>
+<div id="E1"><dt><a href="#E1">E1</a></dt><dd>Lowers confidence to 5% to recover uncertain candidates.</dd></div>
+<div id="E2"><dt><a href="#E2">E2</a></dt><dd>Raises confidence to 15% to discard weaker candidates.</dd></div>
+<div id="E3"><dt><a href="#E3">E3</a></dt><dd>Keeps masks of at least 50 pixels and at most 5% of the tile to exclude unusually small or large regions.</dd></div>
+<div id="E4"><dt><a href="#E4">E4</a></dt><dd>Links adjacent planes at 10% IoU to tolerate larger shifts in shape or position.</dd></div>
+<div id="E5"><dt><a href="#E5">E5</a></dt><dd>Requires 30% IoU for linking and removes objects seen on only one plane.</dd></div>
+<div id="E6"><dt><a href="#E6">E6</a></dt><dd>Keeps only A2 pixels also covered by A1 or baseline SAM, testing agreement across tile sizes.</dd></div>
+</dl>
+</section>
+<section id="hybrid">
+<h2>Hybrid · Cellpose and SAM</h2>
+<dl>
+<div id="H1"><dt><a href="#H1">H1</a></dt><dd>Preserves Cellpose labels and fills unoccupied voxels with A2 candidates spanning at least two planes and 100 voxels. At most 5% of each candidate may overlap Cellpose.</dd></div>
+</dl>
+</section>
+<a class="method-link" href="#">Back to top ↑</a>
+</body>
+</html>

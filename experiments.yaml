@@ -1,0 +1,40 @@
+# Local Ch 10 comparison. All trial grid sizes are native pixels.
+batch: round-01
+hours: 9
+sam: null
+cellpose: null
+defaults: {size: 256, overlap: 48, method: raw, prompt: nucleus, confidence: 0.11, max_area: 0.11, min_pixels: 0, persistence: 1, iou: 0.20}
+fields:
+  Dense: [2816, 256]
+  Sparse: [2816, 512]
+  Bright: [3328, 2560]
+  Dim: [256, 2304]
+  Background: [1280, 768]
+  Previous: [1686, 1459]
+trials:
+  CP1: {model: cellpose, threshold: -1}
+  CP2: {model: cellpose, threshold: 1}
+  CP3: {model: cellpose, threshold: 0, smoothing: [0.25, 1, 1]}
+  A2: {size: 192, overlap: 48}
+  H1: {model: hybrid, source: A2, min_planes: 2, min_voxels: 100, max_overlap: 0.05}
+  A1: {size: 128, overlap: 32}
+  B1: {method: clahe}
+  B4: {method: subtract_clahe}
+  C1: {method: adjacent}
+  E1: {replay: A2, confidence: 0.05}
+  E2: {replay: A2, confidence: 0.15}
+  E3: {replay: A2, min_pixels: 50, max_area: 0.05}
+  E4: {replay: A2, iou: 0.10}
+  E5: {replay: A2, iou: 0.30, persistence: 2}
+  E6: {replay: A2, consensus: [A1, SAM]}
+  A3: {overlap: 128}
+  A4: {size: 384, overlap: 96}
+  B2: {method: subtract}
+  B3: {method: gamma}
+  B5: {method: global}
+  C2: {method: projection}
+  C3: {method: filters}
+  D1: {prompt: cell nucleus}
+  D2: {prompt: fluorescent nucleus}
+  D3: {prompt: bright oval}
+  D4: {prompt: white blob}

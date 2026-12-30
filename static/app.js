@@ -182,7 +182,7 @@ class Playground extends LitElement {
     const visible = r?.objects.some(o=>!o.hidden)
     return html`
     <header><div class="logo">${icon('scan')}</div><h1>SAM Playground</h1>
-      <span class="chip">3.1</span><div class="local">Local · MLX</div>
+      <span class="chip">3.1</span><div class="local">Local · MLX</div><a class="switch" href="?lif">LIF stacks</a>
       <input hidden type="file" accept="image/jpeg,image/png,image/webp"
         @change=${e=>{this.open(e.target.files[0]);e.target.value=''}}>
       <button @click=${()=>this.querySelector('input[type=file]').click()}>${icon('upload')} Open image</button>

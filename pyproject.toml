@@ -2,7 +2,22 @@
 name = "sam-playground"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi", "uvicorn", "python-multipart", "mlx-vlm>=0.4.3", "pillow", "numpy"]
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "mlx-vlm>=0.4.3",
+    "pillow",
+    "numpy",
+    "liffile>=2026.12.12",
+    "tifffile>=2026.12.12",
+    "scipy>=1.18.1",
+    "cellpose>=4,<5",
+    "torch>=2.16.0",
+    "opencv-python-headless>=5.1.0.95",
+    "pyyaml>=6.0.5",
+    "scikit-image>=0.26.0",
+]
 
 [dependency-groups]
 dev = ["httpx"]

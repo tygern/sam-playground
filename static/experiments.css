@@ -1,0 +1,37 @@
+trial-report{display:block;max-width:1480px;margin:auto;padding:0 4vw 50px}
+header a,h2 a{margin-left:auto}
+section{padding:22px;margin-bottom:18px}
+.status{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+.status strong,td b,.runs a{color:var(--mint)}
+.status small{display:block;margin-top:6px}
+progress{width:100%;accent-color:var(--mint);height:8px}
+.panels,.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:end}
+.controls{align-items:center;margin:20px 0}
+.controls label{margin:0}
+.photo{position:relative;aspect-ratio:1;margin-top:12px;border-radius:8px;overflow:hidden}
+.photo img,.photo div{position:absolute;width:100%;height:100%;inset:0}
+.photo div{background:#59ffbf;mask-size:100% 100%}
+.pane:last-child .photo div{background:#ffab57}
+.pane strong{display:block;padding:10px}
+.runs a{font-size:13px;text-decoration:none}
+.scroll{overflow:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:12px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child,td:nth-child(2){text-align:left}
+th,td:nth-child(2){color:var(--muted)}
+td b{display:inline-block;min-width:60px}
+th button{display:inline;padding:0;border:0;background:none}
+.current{background:#213531}
+@media(max-width:740px){.controls{grid-template-columns:1fr}.panels{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pane:first-child{grid-column:span 2;max-width:60%;justify-self:center;width:100%}section{padding:12px}h2{flex-wrap:wrap}.pane select{font-size:12px}}
+.findings{display:flex;align-items:center;gap:18px;border-left:3px solid var(--mint)}
+.findings h2{margin:0 0 6px}
+.runs h2{flex-wrap:wrap}
+.runs p a{color:var(--mint)}
+@media(max-width:640px){.findings{flex-wrap:wrap}.findings .switch{margin-left:0}}
+header nav{display:flex;gap:8px;margin-left:auto}
+header nav a.switch{margin:0}
+.method-link{color:var(--mint);text-underline-offset:3px}
+@media(max-width:520px){
+ header:has(nav){height:auto;flex-wrap:wrap;padding:14px 0;row-gap:10px}
+ header nav{width:100%;margin:0}
+}

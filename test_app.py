@@ -1,4 +1,5 @@
 import base64
+import os
 import unittest
 from io import BytesIO
 
@@ -12,15 +13,22 @@ class PlaygroundTest(unittest.TestCase):
     def test_validation(self):
         with TestClient(app) as client:
             for prompt, confidence in [(" ", 0.5), ("person", 2), ("person", 0.4)]:
-                response = client.post("/api/segment", files={"image": ("bad.png", b"invalid")},
-                                       data={"prompt": prompt, "confidence": confidence})
+                response = client.post(
+                    "/api/segment",
+                    files={"image": ("bad.png", b"invalid")},
+                    data={"prompt": prompt, "confidence": confidence},
+                )
                 self.assertEqual(response.status_code, 422)
 
+    @unittest.skipUnless(os.getenv("SAM_TEST_METAL")=="1","local Metal test")
     def test_real_segmentation(self):
         with TestClient(app) as client:
             sample = (ROOT / "static/astronaut.png").read_bytes()
-            response = client.post("/api/segment", files={"image": ("sample.png", sample)},
-                                   data={"prompt": "person"})
+            response = client.post(
+                "/api/segment",
+                files={"image": ("sample.png", sample)},
+                data={"prompt": "person"},
+            )
             self.assertEqual(response.status_code, 200, response.text[:200])
             result = response.json()
             person = result["objects"][0]

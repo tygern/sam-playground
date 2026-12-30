@@ -1,0 +1,28 @@
+# Single-variable sweeps against Cellpose, then interactions.
+# Smoothing is the Gaussian sigma in Z, Y, X voxels.
+defaults: {model: cellpose, threshold: 0, min_size: 15, iterations: 200}
+trials:
+  CP04: {threshold: -0.5}
+  CP05: {threshold: 0.5}
+  CP06: {smoothing: [0.125, 0.5, 0.5]}
+  CP07: {smoothing: [0, 1, 1]}
+  CP08: {smoothing: [0.5, 1, 1]}
+  CP09: {smoothing: [0.25, 1.5, 1.5]}
+  CP10: {smoothing: [0.25, 2, 2]}
+  CP11: {min_size: 50}
+  CP12: {min_size: 100}
+  CP13: {min_size: 200}
+  CP14: {iterations: 100}
+  CP15: {iterations: 300}
+  CP16: {iterations: 400}
+  CP17: {threshold: -0.25}
+  CP18: {threshold: 0.25}
+  CP19: {threshold: -1.5}
+  CP20: {threshold: 1.5}
+  CP21: {threshold: -0.5, smoothing: [0.25, 1, 1]}
+  CP22: {threshold: 0.5, smoothing: [0.25, 1, 1]}
+  CP23: {threshold: -0.5, min_size: 100}
+  CP24: {threshold: 0.5, min_size: 50}
+  CP25: {smoothing: [0.25, 1, 1], min_size: 100}
+  CP26: {smoothing: [0.25, 1, 1], iterations: 100}
+  CP27: {smoothing: [0.25, 1, 1], iterations: 300}
