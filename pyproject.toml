@@ -6,7 +6,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "python-multipart",
-    "mlx-vlm>=0.4.3",
+    "mlx-vlm>=0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "pillow",
     "numpy",
     "liffile>=2026.12.12",
@@ -20,4 +20,17 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["httpx"]
+dev = ["httpx", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.15"]
+build-backend = "uv_build"
+
+[project.scripts]
+sam-playground = "sam_playground.cli:main"
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]

@@ -1,0 +1,198 @@
+batch: round-02
+hours: 9.5
+references:
+- Cellpose
+- CP07
+- D4
+- H1
+recipes:
+  P0:
+  - 1
+  - &id001
+    - 0
+    - 0
+    - 0
+  P1:
+  - 2.5
+  - &id002
+    - 1
+    - 1
+    - 1
+  P2:
+  - 2.5
+  - *id001
+  P3:
+  - 1
+  - *id002
+  P4:
+  - 2.5
+  - - 1
+    - 1
+    - 0
+  P5:
+  - 2.5
+  - - 1
+    - 1
+    - 0.25
+  P6:
+  - 2
+  - *id002
+  P7:
+  - 3
+  - *id002
+trials:
+  P1-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P1
+    base: D4
+  H2:
+    description: Fill empty space with D4 objects spanning ≥2 planes, ≥100 voxels
+      and ≤5% overlap.
+    estimate: 80
+    model: hybrid
+    variant: H2
+  H3:
+    description: Split Cellpose objects by 3D watershed using D4 seeds.
+    estimate: 80
+    model: hybrid
+    variant: H3
+  H4:
+    description: Require separated peaks, an intensity dip and persistent daughters
+      for D4 splits.
+    estimate: 80
+    model: hybrid
+    variant: H4
+  H5:
+    description: Evaluate splits in either direction using raw intensity and depth
+      support.
+    estimate: 80
+    model: hybrid
+    variant: H5
+  H6:
+    description: Require CP07 support for D4 splits and merges.
+    estimate: 80
+    model: hybrid
+    variant: H6
+  H7:
+    description: Require P1 and original D4 agreement on proposed splits.
+    estimate: 80
+    model: hybrid
+    variant: H7
+  H8:
+    description: Combine conservative corrections with P1 support and D4 gap filling.
+    estimate: 80
+    model: hybrid
+    variant: H8
+  P1-CP:
+    description: Cellpose · 3D
+    estimate: 7228
+    recipe: P1
+    model: cellpose
+    threshold: 0
+    flows: P1-flows
+  P1-CP07:
+    description: Cellpose · smooth flows in XY
+    estimate: 157
+    recipe: P1
+    model: cellpose
+    threshold: 0
+    flows: P1-flows
+    smoothing:
+    - 0
+    - 1
+    - 1
+  P4-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P4
+    base: D4
+  P0-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P0
+    base: D4
+  P4-CP:
+    description: Cellpose · 3D
+    estimate: 7228
+    recipe: P4
+    model: cellpose
+    threshold: 0
+    flows: P4-flows
+  P4-CP07:
+    description: Cellpose · smooth flows in XY
+    estimate: 157
+    recipe: P4
+    model: cellpose
+    threshold: 0
+    flows: P4-flows
+    smoothing:
+    - 0
+    - 1
+    - 1
+  P1-D4-A2:
+    description: SAM · “white blob” · 192 px
+    estimate: 2304
+    size: 192
+    method: fixed8
+    recipe: P1
+    base: D4
+  P5-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P5
+    base: D4
+  P2-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P2
+    base: D4
+  P3-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P3
+    base: D4
+  P6-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P6
+    base: D4
+  P7-D4:
+    description: SAM · “white blob” · 256 px
+    estimate: 1098
+    size: 256
+    method: fixed8
+    recipe: P7
+    base: D4
+  P5-CP:
+    description: Cellpose · 3D
+    estimate: 7228
+    recipe: P5
+    model: cellpose
+    threshold: 0
+    flows: P5-flows
+  P5-CP07:
+    description: Cellpose · smooth flows in XY
+    estimate: 157
+    recipe: P5
+    model: cellpose
+    threshold: 0
+    flows: P5-flows
+    smoothing:
+    - 0
+    - 1
+    - 1
