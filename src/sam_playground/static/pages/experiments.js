@@ -1,5 +1,5 @@
+import {pct} from '../lib/format.js'
 import {LitElement,html,nothing} from 'lit'
-const pct=n=>n==null?'—':(n*100).toFixed(1)+'%'
 const time=s=>s==null?'—':new Date(s*1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})
 const names={
  Cellpose:'Cellpose baseline', SAM:'SAM 3.1 baseline', CP1:'More permissive · −1',
@@ -35,10 +35,10 @@ class TrialReport extends LitElement{
  disconnectedCallback(){clearInterval(this.timer);super.disconnectedCallback()}
  async load(){
    try{
-     const response=await fetch('night/progress.json',{cache:'no-store'})
+     const response=await fetch('/api/experiments/progress.json',{cache:'no-store'})
      if(!response.ok)throw Error()
      const d=await response.json()
-     const sweep=await fetch('night/cp-progress.json',{cache:'no-store'})
+     const sweep=await fetch('/api/experiments/cp-progress.json',{cache:'no-store'})
      if(sweep.ok){
        const cp=await sweep.json()
        if(cp.batch===d.batch){
@@ -47,12 +47,12 @@ class TrialReport extends LitElement{
        }
      }
      if(!this.instances && Object.values(d.rows).every(r=>r.state==='done')){
-       const stats=await fetch('night/instances.json')
+       const stats=await fetch('/api/experiments/instances.json')
        if(stats.ok)this.instances=await stats.json()
      }
      this.data=d
      this.error=false
-     const power=await fetch('night/power.json',{cache:'no-store'})
+     const power=await fetch('/api/experiments/power.json',{cache:'no-store'})
      if(power.ok)this.power=await power.json()
    } catch {this.error=true}
  }
@@ -61,10 +61,10 @@ class TrialReport extends LitElement{
    const path='-'+this.field+'-'+this.z+'.png'
    return html`<div class="pane">
      ${side?html`<select aria-label=${side+' result'} .value=${id} @change=${e=>this[side]=e.target.value}>
-     ${Object.entries(this.data.rows).filter(([,r])=>r.state==='done').map(([key,r])=>html`<option value=${key} ?selected=${key===id}>${key} · ${describe(key,r.settings)}</option>`)}
-     </select>`:html`<strong>Ch 10 · original</strong>`}
-     <div class="photo"><img alt="Channel 10" src="night/raw${path}">
-     ${side?html`<div style="opacity:${this.alpha/100}; mask-image:url('/static/night/${id}${path}'); mask-mode:luminance"></div>`:nothing}</div>
+     ${Object.entries(this.data.rows).filter(([,r])=>r.state==='done').map(([key,r])=>html`<option value=${key} .selected=${key===id}>${key} · ${describe(key,r.settings)}</option>`)}
+     </select>`:html`<strong>Original</strong>`}
+     <div class="photo"><img alt="Original signal" src="/api/experiments/raw${path}">
+     ${side?html`<div style="opacity:${this.alpha/100}; mask-image:url('/api/experiments/${id}${path}'); mask-mode:luminance"></div>`:nothing}</div>
    </div>`
  }
  render(){
@@ -108,8 +108,8 @@ class TrialReport extends LitElement{
    </section>
    <section class="runs"><h2>Whole-field measurements
    ${this.instances?html`<button @click=${()=>{this.mode=!this.mode;this.sort=null}}>${byObject?'Show volume metrics':'Compare objects'}</button>
-   <a href="night/instances.csv" download>Objects CSV ↓</a>`:nothing} <a href="night/metrics.csv" download>Main CSV ↓</a>
-   ${cp&&Object.values(cp.rows).some(r=>r.state==='done')?html`<a href="night/cp-metrics.csv" download>Cellpose sweep CSV ↓</a>`:nothing}</h2>
+   <a href="/api/experiments/instances.csv" download>Objects CSV ↓</a>`:nothing} <a href="/api/experiments/metrics.csv" download>Main CSV ↓</a>
+   ${cp&&Object.values(cp.rows).some(r=>r.state==='done')?html`<a href="/api/experiments/cp-metrics.csv" download>Cellpose sweep CSV ↓</a>`:nothing}</h2>
    ${byObject?html`<p>Compared with baseline Cellpose. Matched pairs overlap by more than 50% of their union. Removed and added labels have under 10% coverage by the other method. Retained measures the share of baseline foreground preserved. <a href="review.html">Merge criteria and examples</a></p>`:html`<p>Click a metric to sort. Dice measures foreground overlap with Cellpose. Seam changes measure how often adjacent foreground pixels across tile edges have different labels. Neither measures accuracy.</p>`}
    <div class="scroll"><table><thead><tr><th>Experiment</th><th>Status</th>
    ${Object.entries(cols).map(([key,label])=>html`<th><button @click=${()=>{this.asc=this.sort===key?!this.asc:false;this.sort=key}}>${label} ${this.sort===key?(this.asc?'↑':'↓'):''}</button></th>`)}</tr></thead>

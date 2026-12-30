@@ -1,9 +1,9 @@
+import {pct} from '../lib/format.js'
 import {LitElement, html, nothing} from 'lit'
-import "./round2-cases.js"
+import "../components/round2-cases.js"
 
-const root='night/round2/'
+const root='/api/experiments/round2/'
 const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
-const pct=v=>v==null?'—':(100*v).toFixed(1)+'%'
 const duration=s=>s<60?Math.round(s)+'s':s<3600?Math.ceil(s/60)+'m':Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'
 const refs={Cellpose:'3D baseline',CP07:'XY flow smoothing',D4:'“White blob” · tile contrast',H1:'Cellpose + A2 gap filling'}
 
@@ -36,14 +36,14 @@ class RoundReport extends LitElement{
    const path='-'+this.field+'-'+this.z+'.png'
    const d=this.data
    const options=Object.entries({...d.references,...d.rows}).filter(([,r])=>r.state==='done')
-   const mask=(d.references[id]?'night/':root)+id+path
-   const base=side&&!this.onInput?'night/raw':root+this.recipe
+   const mask=(d.references[id]?'/api/experiments/':root)+id+path
+   const base=side&&!this.onInput?'/api/experiments/raw':root+this.recipe
    return html`<div class="pane">
    ${side?html`<select aria-label=${side+' result'} @change=${e=>this[side]=e.target.value}>
      ${options.map(([key,r])=>html`<option value=${key} .selected=${id===key}>${key} · ${refs[key]||r.description}</option>`)}</select>`:
    html`<select aria-label="Input recipe" @change=${e=>this.recipe=e.target.value}>
      ${Object.keys(d.recipes).map(k=>html`<option value=${k} .selected=${this.recipe===k}>${this.recipeName(k)}</option>`)}</select>`}
-   <div class="photo"><img alt=${side?'Ch 10 with '+id:'Ch 10 '+this.recipe} src=${base+path}>
+   <div class="photo"><img alt=${side?'Original with '+id:'Input '+this.recipe} src=${base+path}>
    ${side?html`<div style=${'opacity:'+this.alpha/100+';mask-mode:luminance;mask-image:url('+mask+')'}></div>`:nothing}</div></div>`
  }
  table(rows){
@@ -92,8 +92,8 @@ class RoundReport extends LitElement{
     <div class="summary"><label><input type="checkbox" @change=${e=>this.onInput=e.target.checked}>Use preview under both outlines</label>
     <p>${this.onInput?'Shared background · '+this.recipe:'Outlines on original signal with display contrast'}</p></div>
    </section>
-   ${d.cases?html`<round-cases></round-cases>`:html`<section><h2>Disagreement review</h2><p>Matched crops and blind ratings will appear here after H8. The sample includes disagreements, preprocessing changes and random fields.</p></section>`}
-   <section class="runs"><h2>Whole-volume queue ${done.length?html`<a href="night/round2/metrics.csv" download>Metrics CSV ↓</a>`:nothing}</h2>
+   ${d.cases?html`<round-cases batch=${d.batch}></round-cases>`:html`<section><h2>Disagreement review</h2><p>Matched crops and blind ratings will appear here after H8. The sample includes disagreements, preprocessing changes and random fields.</p></section>`}
+   <section class="runs"><h2>Whole-volume queue ${done.length?html`<a href="/api/experiments/round2/metrics.csv" download>Metrics CSV ↓</a>`:nothing}</h2>
    <p>Select a completed ID to compare it on the right. Times marked ~ are estimates. Dice measures foreground agreement with original Cellpose. Splits and merges count edits, not confirmed corrections.</p>
    ${this.table(d.rows)}
    <h2>Round 1 references</h2>${this.table(d.references)}</section>`

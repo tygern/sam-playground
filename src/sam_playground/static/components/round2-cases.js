@@ -1,17 +1,18 @@
 import {LitElement,html,nothing} from 'lit'
 
-const dir='night/round2/cases/'
-const key='round-02:ratings'
+const dir='/api/experiments/round2/cases/'
+
 const ratings=['Correct','Merged','Split','Missed','False detection','Boundary error','Ambiguous']
 class RoundCases extends LitElement{
  static properties=Object.fromEntries('data i z zoom blind holdout hybrid votes error'.split(' ').map(k=>[k,{state:true}]))
  createRenderRoot(){return this}
  async connectedCallback(){
    super.connectedCallback()
+   this.storageKey=this.getAttribute('batch')+':ratings'
    try{
      const r=await fetch(dir+'index.json')
      this.data=await r.json()
-     Object.assign(this,{blind:true,holdout:false,hybrid:'H8',zoom:1,votes:JSON.parse(localStorage.getItem(key)||'{}')})
+     Object.assign(this,{blind:true,holdout:false,hybrid:'H8',zoom:1,votes:JSON.parse(localStorage.getItem(this.storageKey)||'{}')})
      this.go(0)
    }catch{this.error=true}
  }
@@ -26,7 +27,7 @@ class RoundCases extends LitElement{
    if(value)votes[id]=value
    else delete votes[id]
    this.votes=votes
-   localStorage.setItem(key,JSON.stringify(votes))
+   localStorage.setItem(this.storageKey,JSON.stringify(votes))
  }
  export(){
    const rows=['case,x,y,z,group,holdout,method,rating']

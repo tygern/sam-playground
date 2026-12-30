@@ -1,6 +1,6 @@
 import {LitElement, html, nothing} from 'lit'
 
-const dir='night/review/'
+const dir='/api/experiments/review/'
 const num=n=>n.toLocaleString('en-US')
 class InstanceReview extends LitElement {
   static properties=Object.fromEntries('data error group i z gain alpha votes'.split(' ').map(k=>[k,{state:true}]))
@@ -101,7 +101,7 @@ class InstanceReview extends LitElement {
        <p>White ticks mark the center of a 96 × 96 px crop. At Peak Z the center is inside the flagged label on its largest cross-section. Contrast is the mean signal there minus the mean in a five-pixel band of nearby unlabeled pixels. Gain affects display only.</p>
        <p>Each group samples 12 positions across its contrast distribution, including extremes. Use these examples to find failure modes. They do not estimate accuracy. First and last planes may contain partial objects.</p>
        <p>Added or removed labels have under 10% of their volume covered by the other segmentation. A possible merge covers at least half of each of two or more baseline labels, each contributing at least 15% of its volume. Baseline labels may themselves be fragments.</p>
-       <a href="night/review/cases.csv" download>All flagged cases ↓</a> <a href="night/instances.csv" download>All trial comparisons ↓</a></section>`
+       <a href="/api/experiments/review/cases.csv" download>All flagged cases ↓</a> <a href="/api/experiments/instances.csv" download>All trial comparisons ↓</a></section>`
   }
 }
 customElements.define('instance-review',InstanceReview)
