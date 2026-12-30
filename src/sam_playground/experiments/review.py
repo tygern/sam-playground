@@ -8,6 +8,7 @@ import liffile
 import numpy as np
 from scipy.ndimage import find_objects
 
+from ..config import DATA
 from .comparison import BATCH, CONFIG, RESULTS, WEB, load
 
 SETS = [
@@ -105,14 +106,23 @@ def render(out, raw, baseline, candidate, case, prefix):
 
 def main():
     settings = json.loads((RESULTS / CONFIG["cellpose"] / "settings.json").read_text())
-    with liffile.LifFile(ROOT_DATA / settings["file"]) as f:
+    with liffile.LifFile(DATA / settings["file"]) as f:
         a = f.images[settings["series"]]
-        raw = np.stack([a.frame(C=settings["channels"][0], Z=i) for i in range(9)])
+        raw = np.stack(
+            [
+                a.frame(
+                    C=settings["channels"][0],
+                    Z=i,
+                    **({"T": settings["t"]} if "T" in a.sizes else {}),
+                )
+                for i in range(settings["first"], settings["last"] + 1)
+            ]
+        )
     baseline = load("Cellpose")
     assert baseline.shape == raw.shape and raw.dtype == np.uint8
     out = WEB / "review"
     out.mkdir(exist_ok=True)
-    info = {"batch": CONFIG["batch"], "groups": []}
+    info = {"batch": CONFIG["batch"], "groups": [], "depth": len(raw)}
     all_rows = []
     baseline_boxes = find_objects(baseline)
     for trial, kind, title, question in SETS:
@@ -135,7 +145,12 @@ def main():
         valid = sorted(
             (r for r in rows if r["contrast"] is not None), key=lambda r: r["contrast"]
         )
-        selected = [valid[i] for i in np.linspace(0, len(valid) - 1, 12, dtype=int)]
+        if not valid:
+            continue
+        selected = [
+            valid[i]
+            for i in np.linspace(0, len(valid) - 1, min(12, len(valid)), dtype=int)
+        ]
         for i, r in enumerate(selected):
             render(out, raw, baseline, candidate, r, f"{trial}-{i}")
         summary = {
@@ -152,6 +167,8 @@ def main():
         }
         print(trial, {k: v for k, v in summary.items() if k != "samples"}, flush=True)
         info["groups"].append(summary)
+    if not info["groups"]:
+        raise ValueError("No reviewable cases for the selected methods.")
     (out / "index.json").write_text(json.dumps(info, indent=2))
     with (out / "cases.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(all_rows[0]))
@@ -159,6 +176,5 @@ def main():
         w.writerows(all_rows)
 
 
-ROOT_DATA = RESULTS.parent / "data"
 if __name__ == "__main__":
     main()

@@ -1,6 +1,7 @@
 """A private local study config can override the bundled templates."""
 
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -14,7 +15,6 @@ def load_plan(name):
         path = Path(override)
     elif not path.is_file():
         path = PLANS / (name + ".yaml")
-    import re
 
     plan = yaml.safe_load(path.read_text())
     for key in [

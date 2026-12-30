@@ -55,10 +55,10 @@ class InstanceReview extends LitElement {
   }
   pane(type,label){
     const base=dir+this.group.trial+'-'+this.i+'-'
-    const pos=100*this.z/8+'% 0'
+    const pos=100*this.z/((this.data.depth||9)-1)+'% 0'
     return html`<div class="roi ${type}">
       <h3>${label}</h3>
-      <div class="slice">
+      <div class="slice" style="--planes:${this.data.depth||9}">
         <div class="signal" style="background-image:url('${base}raw.png');background-position:${pos};filter:brightness(${this.gain})"></div>
         ${type==='raw'?nothing:html`<div class="edges" style="mask-image:url('${base+type}.png');mask-position:${pos};opacity:${this.alpha/100}"></div>`}
         <i title="Target location on the peak plane"></i>
@@ -86,7 +86,7 @@ class InstanceReview extends LitElement {
        <div class="details"><span>${left} #${s.label} · ${num(s.voxels)} voxels · ${s.planes} Z ${s.planes===1?'plane':'planes'}${s.end?' · touches stack end':''}</span>
        <span>X ${s.x} · Y ${s.y} · contrast ${s.contrast}</span></div>
        <div class="adjust">
-         <label>Z plane <output>${this.z+1} / 9</output><input type="range" min="0" max="8" .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
+         <label>Z plane <output>${this.z+1} / ${this.data.depth||9}</output><input type="range" min="0" max=${(this.data.depth||9)-1} .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
          <button @click=${()=>this.z=s.z}>Peak Z ${s.z+1}</button>
          <label>Display gain <output>${this.gain}×</output><input type="range" min="1" max="8" step="0.25" .value=${String(this.gain)} @input=${e=>this.gain=e.target.valueAsNumber}></label>
          <label>Outlines <output>${this.alpha}%</output><input type="range" min="0" max="100" .value=${String(this.alpha)} @input=${e=>this.alpha=e.target.valueAsNumber}></label>
@@ -99,7 +99,7 @@ class InstanceReview extends LitElement {
       </section>
       <section class="notes"><h2>How to read these cases</h2>
        <p>White ticks mark the center of a 96 × 96 px crop. At Peak Z the center is inside the flagged label on its largest cross-section. Contrast is the mean signal there minus the mean in a five-pixel band of nearby unlabeled pixels. Gain affects display only.</p>
-       <p>Each group samples 12 positions across its contrast distribution, including extremes. Use these examples to find failure modes. They do not estimate accuracy. First and last planes may contain partial objects.</p>
+       <p>Each group samples up to 12 positions across its contrast distribution, including extremes. Use these examples to find failure modes. They do not estimate accuracy. First and last planes may contain partial objects.</p>
        <p>Added or removed labels have under 10% of their volume covered by the other segmentation. A possible merge covers at least half of each of two or more baseline labels, each contributing at least 15% of its volume. Baseline labels may themselves be fragments.</p>
        <a href="/api/experiments/review/cases.csv" download>All flagged cases ↓</a> <a href="/api/experiments/instances.csv" download>All trial comparisons ↓</a></section>`
   }

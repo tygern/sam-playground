@@ -22,6 +22,8 @@ class RoundReport extends LitElement{
      const res=await fetch(root+'progress.json',{cache:'no-store'})
      if(!res.ok)throw Error()
      this.data=await res.json()
+     if(!Object.hasOwn(this.data.fields,this.field))this.field=Object.keys(this.data.fields)[0]
+     this.z=Math.min(this.z,(this.data.depth||9)-1)
      const power=await fetch(root+'power.json',{cache:'no-store'})
      if(power.ok)this.power=await power.json()
      this.error=false
@@ -85,8 +87,8 @@ class RoundReport extends LitElement{
    </section>
    <section class="compare"><h2>Matched previews <small>Matched fields · 256 × 256 px</small></h2>
     <p>Choose a preview on the left and two completed runs. P1–P7 apply brightening gamma, Gaussian blur in X/Y/Z voxels, then stretch 10–255 to 0–255.</p>
-    <div class="controls"><select aria-label="Region" @change=${e=>this.field=e.target.value}>${Object.entries(d.fields).map(([key,[x,y]])=>html`<option value=${key}>${key} · X ${x} Y ${y}</option>`)}</select>
-    <label>Z plane <output>${this.z+1} / 9</output><input type="range" min="0" max="8" .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
+    <div class="controls"><select aria-label="Region" @change=${e=>this.field=e.target.value}>${Object.entries(d.fields).map(([key,[x,y]])=>html`<option value=${key} .selected=${this.field===key}>${key} · X ${x} Y ${y}</option>`)}</select>
+    <label>Z plane <output>${this.z+1} / ${d.depth||9}</output><input type="range" min="0" max=${(d.depth||9)-1} .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
     <label>Outline opacity <output>${this.alpha}%</output><input type="range" min="0" max="100" .value=${String(this.alpha)} @input=${e=>this.alpha=e.target.valueAsNumber}></label></div>
     <div class="panels">${this.panel(null)}${this.panel('left')}${this.panel('right')}</div>
     <div class="summary"><label><input type="checkbox" @change=${e=>this.onInput=e.target.checked}>Use preview under both outlines</label>

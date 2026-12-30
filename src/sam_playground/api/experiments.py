@@ -11,7 +11,7 @@ router = APIRouter()
 def asset_file(asset: str):
     path = (WEB / asset).resolve()
     if (
-        not path.is_relative_to(WEB)
+        not path.is_relative_to(WEB.resolve())
         or path.suffix not in {".json", ".csv", ".png", ".txt"}
         or not path.is_file()
     ):

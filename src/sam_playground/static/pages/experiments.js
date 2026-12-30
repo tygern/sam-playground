@@ -50,6 +50,8 @@ class TrialReport extends LitElement{
        const stats=await fetch('/api/experiments/instances.json')
        if(stats.ok)this.instances=await stats.json()
      }
+     if(!Object.hasOwn(d.fields,this.field))this.field=Object.keys(d.fields)[0]
+     this.z=Math.min(this.z,(d.depth||9)-1)
      this.data=d
      this.error=false
      const power=await fetch('/api/experiments/power.json',{cache:'no-store'})
@@ -100,8 +102,8 @@ class TrialReport extends LitElement{
    </section>`:nothing}
    <section class="compare"><h2>Whole field <small>256 × 256 px · same coordinates</small></h2>
      <div class="controls">
-       <select aria-label="Region" @change=${e=>this.field=e.target.value}>${Object.entries(d.fields).map(([field,[x,y]])=>html`<option value=${field}>${field} · X ${x} Y ${y}</option>`)}</select>
-       <label>Z plane <output>${this.z+1} / 9</output><input type="range" min="0" max="8" .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
+       <select aria-label="Region" @change=${e=>this.field=e.target.value}>${Object.entries(d.fields).map(([field,[x,y]])=>html`<option value=${field} .selected=${this.field===field}>${field} · X ${x} Y ${y}</option>`)}</select>
+       <label>Z plane <output>${this.z+1} / ${d.depth||9}</output><input type="range" min="0" max=${(d.depth||9)-1} .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
        <label>Outline opacity <output>${this.alpha}%</output><input type="range" min="0" max="100" .value=${String(this.alpha)} @input=${e=>this.alpha=e.target.valueAsNumber}></label>
      </div>
      <div class="panels">${this.panel(null)}${this.panel('left')}${this.panel('right')}</div>

@@ -54,7 +54,7 @@ class RoundCases extends LitElement{
      const j=Math.floor(seed/2**32*(n+1))
      ;[methods[n],methods[j]]=[methods[j],methods[n]]
    }
-   const pos=this.z*12.5+'% 0'
+   const pos=100*this.z/((this.data.depth||9)-1)+'% 0'
    return html`<section>
     <h2>Disagreement review · ${this.i+1} / ${list.length} <small>${Object.keys(this.votes).length} ratings on this browser</small></h2>
     <div class="summary">
@@ -66,11 +66,11 @@ class RoundCases extends LitElement{
     </div>
     <div class="controls"><select aria-label="Fourth method" @change=${e=>this.hybrid=e.target.value}>
       ${this.data.methods.filter(k=>k.startsWith('H')||k==='P1-D4').map(k=>html`<option .selected=${k===this.hybrid}>${k}</option>`)}</select>
-     <label>Review Z · ${this.z+1} / 9<input type="range" min="0" max="8" .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
+     <label>Review Z · ${this.z+1} / ${this.data.depth||9}<input type="range" min="0" max=${(this.data.depth||9)-1} .value=${String(this.z)} @input=${e=>this.z=e.target.valueAsNumber}></label>
      <label>Zoom · ${this.zoom}×<input type="range" min="1" max="3" step=".5" .value=${String(this.zoom)} @input=${e=>this.zoom=e.target.valueAsNumber}></label></div>
     <div class="crops">${['raw',...methods].map((name,j)=>{
       const id=c.i+'/'+name,title=j===0?'Original':this.blind?'View '+j:name
-      return html`<div><strong>${title}</strong><div class="crop">
+      return html`<div><strong>${title}</strong><div class="crop" style="--planes:${this.data.depth||9}">
        <div style=${'transform:scale('+this.zoom+');background-image:url('+path+'raw.png);background-position:'+pos}></div>
        ${j?html`<div class="outline" style=${'transform:scale('+this.zoom+');mask-image:url('+path+name+'.png);mask-position:'+pos}></div>`:nothing}
        </div>${j?html`<select aria-label=${'Rate '+title} @change=${e=>this.save(id,e.target.value)}>

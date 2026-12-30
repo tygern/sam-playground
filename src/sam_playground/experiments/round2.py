@@ -10,13 +10,13 @@ from PIL import Image
 
 from ..config import WEB as REPORTS
 from ..imaging.preprocessing import transform as apply_recipe
-from . import runner as old
+from . import runner
 from .checkpoints import save, worker
 from .settings import load_plan
 
 PLAN = load_plan("round-02")
 WEB = REPORTS / "round2"
-OUT = old.OUT.parent / PLAN["batch"]
+OUT = runner.OUT.parent / PLAN["batch"]
 RECIPES = PLAN["recipes"]
 REFERENCES = PLAN["references"]
 
@@ -36,12 +36,12 @@ def plan():
             "state": "queued",
             "description": desc,
             "estimate": estimate,
-            "settings": {**(old.CFG[base] if base else {}), **cfg},
+            "settings": {**(runner.CFG[base] if base else {}), **cfg},
         }
     return rows
 
 
-class Trial(old.Batch):
+class Trial(runner.Batch):
     web = WEB
     output = OUT
     progress_path = WEB / "progress.json"
@@ -85,7 +85,7 @@ class Trial(old.Batch):
                 self.state["cases"] = build(self.data[..., 0], result, OUT, WEB)
         else:
             size = cfg.get("size", 1024)
-            tiles = old.grid(*self.cp.shape[1:], size, cfg.get("overlap", 96))
+            tiles = runner.grid(*self.cp.shape[1:], size, cfg.get("overlap", 96))
             method = self.cell if cfg.get("model") == "cellpose" else self.segment
             result = method(name, cfg, tiles, size)
         self.finish(name, result, cfg, tiles, time.time() - started)
@@ -101,16 +101,16 @@ def write(state, **values):
 
 
 def supervise():
-    OUT.mkdir(exist_ok=True)
-    WEB.mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=True, parents=True)
+    WEB.mkdir(exist_ok=True, parents=True)
     lock = (OUT / "lock").open("w")
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     rows = plan()
     config = json.dumps(
-        {"recipes": RECIPES, "plan": rows, "source": old.CONFIG}, indent=2
+        {"recipes": RECIPES, "plan": rows, "source": runner.CONFIG}, indent=2
     )
     frozen = OUT / "plan.json"
-    if frozen.exists() and frozen.read_text() != config:
+    if frozen.exists() and json.loads(frozen.read_text()) != json.loads(config):
         raise ValueError("Plan changed. Use a separate output directory.")
     save(frozen, config)
     if not Trial.progress_path.exists():
@@ -121,7 +121,7 @@ def supervise():
         write(
             {
                 "batch": OUT.name,
-                "fields": old.CONFIG["fields"],
+                "fields": runner.CONFIG["fields"],
                 "recipes": RECIPES,
                 "references": {k: refs[k] for k in REFERENCES},
                 "rows": rows,

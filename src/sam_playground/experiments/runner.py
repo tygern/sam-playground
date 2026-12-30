@@ -125,6 +125,7 @@ class Batch:
                     for z in range(self.request.first, self.request.last + 1)
                 ]
             )
+        self.state["depth"] = len(self.data)
         self.bounds = np.percentile(
             self.data.ravel()[:: max(1, self.data.size // 200000)], [1, 99.8]
         )
@@ -366,6 +367,7 @@ class Batch:
                     else:
                         result = self.segment(name, cfg, tiles, size)
                     seconds = time.time() - started
+                row.pop("error", None)
                 self.finish(name, result, cfg, tiles, seconds)
                 del result
             except Exception as error:

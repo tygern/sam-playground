@@ -89,6 +89,7 @@ def build(raw, combined, out, web):
             if not cv2.imwrite(str(folder / f"{i}-{name}.png"), np.hstack(crop)):
                 raise OSError("Failed to write review crop")
     save(
-        folder / "index.json", json.dumps({"cases": cases, "methods": list(stacks)[1:]})
+        folder / "index.json",
+        json.dumps({"cases": cases, "methods": list(stacks)[1:], "depth": len(raw)}),
     )
     return len(cases)
