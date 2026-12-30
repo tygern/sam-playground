@@ -4,12 +4,8 @@ import csv
 import fcntl
 import json
 import logging
-import os
 import shutil
-import signal
-import subprocess
 import sys
-import threading
 import time
 
 import cv2
@@ -28,8 +24,7 @@ from ..models import sam as app
 from ..models.cellpose import cellpose
 from ..segmentation.linking import link
 from ..segmentation.metrics import crossings, dice, occupancy
-from . import night_power
-from .checkpoints import arrays, save
+from .checkpoints import arrays, save, worker
 from .settings import CONFIG
 
 OUT = OUTPUT / CONFIG["batch"]
@@ -91,7 +86,6 @@ def decode_tile(cache, z, h, w, cfg):
 
 
 class Batch:
-    require_ac = True
     output = OUT
     web = WEB
     progress_path = WEB / "progress.json"
@@ -137,19 +131,16 @@ class Batch:
         self.cp = labels("Cellpose")
         self.sam = labels("SAM")
         assert self.cp.shape == self.sam.shape == self.data.shape[:3]
-        self.last_power = 0
+        self.last_disk_check = 0
 
     def update(self, **kwargs):
         self.state.update(kwargs, updated=time.time())
         save(self.progress_path, json.dumps(self.state, indent=2))
 
     def checkpoint(self, name, done, total, phase):
-        if time.time() - self.last_power > 15:
-            while self.require_ac and not ac():
-                self.update(phase="Waiting for AC power")
-                time.sleep(15)
-            self.last_power = time.time()
-            if shutil.disk_usage(OUT).free < 12 * 1024**3:
+        if time.time() - self.last_disk_check > 15:
+            self.last_disk_check = time.time()
+            if shutil.disk_usage(self.output).free < 12 * 1024**3:
                 raise SystemExit("Less than 12 GiB free")
         self.update(current=name, done=done, total=total, phase=phase)
 
@@ -351,7 +342,7 @@ class Batch:
 
     def run(self):
         for name, row in self.rows.items():
-            if row["state"] in ("done", "error"):
+            if row["state"] == "done":
                 continue
             self.checkpoint(name, 0, 0, "Preparing")
             cfg = row["settings"]
@@ -381,11 +372,13 @@ class Batch:
                 logging.getLogger(__name__).exception("Trial %s failed", name)
                 row.update(state="error", error=str(error)[:160])
                 self.update(phase="Trial failed")
-        self.update(current=None, phase="Finished", done=0, total=0)
-
-
-def ac():
-    return "AC Power" in subprocess.check_output(["pmset", "-g", "batt"], text=True)
+        failed = any(r["state"] != "done" for r in self.rows.values())
+        self.update(
+            current=None,
+            phase="Finished with errors" if failed else "Finished",
+            done=0,
+            total=0,
+        )
 
 
 def supervise():
@@ -414,17 +407,17 @@ def supervise():
         state = {
             "batch": CONFIG["batch"],
             "fields": CONFIG["fields"],
-            "phase": "Waiting for AC power",
+            "phase": "Waiting for idle worker",
             "rows": {k: {"state": "queued", "settings": v} for k, v in configs.items()},
         }
         save(path, json.dumps(state))
-    if state["phase"] == "Finished":
+    if all(row["state"] == "done" for row in state["rows"].values()):
         return
     if "deadline" in state:
         del state["deadline"]
         save(path, json.dumps(state, indent=2))
     while not state.get("start"):
-        if ac() and not any(j["state"] in ("queued", "running") for j in recent()):
+        if not any(j["state"] in ("queued", "running") for j in recent()):
             state.update(
                 start=time.time(),
                 target=time.time() + CONFIG["hours"] * 3600,
@@ -433,35 +426,9 @@ def supervise():
             save(path, json.dumps(state))
         else:
             time.sleep(15)
-    threading.Thread(target=night_power.watch, args=(os.getpid(),), daemon=True).start()
     for _attempt in range(3):
-        proc = subprocess.Popen(
-            [sys.executable, "-m", "sam_playground.experiments.runner", "work"]
-        )
-        try:
-            paused = False
-            while proc.poll() is None:
-                if ac() == paused:
-                    proc.send_signal(signal.SIGCONT if paused else signal.SIGSTOP)
-                    paused = not paused
-                    if paused:
-                        (WEB / "paused.txt").write_text("Waiting for AC power")
-                    else:
-                        (WEB / "paused.txt").unlink(missing_ok=True)
-                time.sleep(5)
-            if proc.returncode == 0:
-                return
-        finally:
-            if proc.poll() is None:
-                proc.terminate()
-                if paused:
-                    proc.send_signal(signal.SIGCONT)
-            (WEB / "paused.txt").unlink(missing_ok=True)
-            if proc.poll() is None:
-                try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+        if worker("runner", "work", WEB) == 0:
+            return
         time.sleep(5)
     state = json.loads(path.read_text())
     state.update(phase="Interrupted", updated=time.time())

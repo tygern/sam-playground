@@ -1,0 +1,12 @@
+# Minimal native-resolution comparison. Supply two matching baseline job IDs
+# through SAM_BASE_SAM and SAM_BASE_CELLPOSE. Use a separate SAM_HOME.
+batch: example
+hours: 1
+sam: null
+cellpose: null
+defaults: {size: 256, overlap: 48, method: raw, prompt: nucleus, confidence: 0.11, max_area: 0.11, min_pixels: 0, persistence: 1, iou: 0.20}
+fields:
+  Center: [0, 0]
+trials:
+  D4: {prompt: white blob}
+  H1: {model: hybrid, source: D4, min_planes: 2, min_voxels: 100, max_overlap: 0.05}

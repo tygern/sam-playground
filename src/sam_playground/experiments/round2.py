@@ -3,8 +3,6 @@
 import fcntl
 import json
 import logging
-import re
-import subprocess
 import sys
 import time
 
@@ -13,7 +11,7 @@ from PIL import Image
 from ..config import WEB as REPORTS
 from ..imaging.preprocessing import transform as apply_recipe
 from . import runner as old
-from .checkpoints import save
+from .checkpoints import save, worker
 from .settings import load_plan
 
 PLAN = load_plan("round-02")
@@ -44,7 +42,6 @@ def plan():
 
 
 class Trial(old.Batch):
-    require_ac = False
     web = WEB
     output = OUT
     progress_path = WEB / "progress.json"
@@ -143,30 +140,12 @@ def supervise():
         write(state, current=name, phase="Loading", done=0, total=0)
         for attempt in range(2):
             print(time.ctime(), name, flush=True)
-            proc = subprocess.Popen(
-                [sys.executable, "-m", "sam_playground.experiments.round2", name]
-            )
-            try:
-                while proc.poll() is None:
-                    status = subprocess.check_output(["pmset", "-g", "batt"], text=True)
-                    charge = re.search(r"(\d+)%", status)
-                    level = int(charge[1]) if charge else 100
-                    save(
-                        WEB / "power.json",
-                        json.dumps(
-                            {"paused": False, "charge": level, "updated": time.time()}
-                        ),
-                    )
-                    time.sleep(5)
-            finally:
-                if proc.poll() is None:
-                    proc.terminate()
-                    proc.wait()
-            if proc.returncode == 0:
+            code = worker("round2", name, WEB)
+            if code == 0:
                 break
             state = read()
             row = state["rows"][name]
-            row.setdefault("error", f"Worker exited {proc.returncode}")
+            row.setdefault("error", f"Worker exited {code}")
             row["state"] = "error" if attempt else "retrying"
             write(state, phase=row["state"])
     state = read()

@@ -33,9 +33,9 @@ class RoundTests(unittest.TestCase):
 
     def test_checkpoint_ignores_battery(self):
         trial = round2.Trial.__new__(round2.Trial)
-        trial.last_power = 0
+        trial.last_disk_check = 0
         with (
-            patch("sam_playground.experiments.runner.ac") as check_power,
+            patch("subprocess.check_output") as check_power,
             patch("sam_playground.experiments.runner.shutil.disk_usage") as disk,
             patch.object(trial, "update") as update,
         ):

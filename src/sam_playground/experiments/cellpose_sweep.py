@@ -2,7 +2,6 @@
 
 import fcntl
 import json
-import subprocess
 import time
 
 import numpy as np
@@ -31,23 +30,9 @@ def reconstruct(flow, probability, settings):
     )
 
 
-def power_ok():
-    status = subprocess.check_output(["pmset", "-g", "batt"], text=True)
-    return (
-        "AC Power" in status
-        and not json.loads((WEB / "power.json").read_text())["paused"]
-    )
-
-
 class Sweep(Batch):
     progress_path = WEB / "cp-progress.json"
     metrics_path = WEB / "cp-metrics.csv"
-
-    def checkpoint(self, name, done, total, phase):
-        while not power_ok():
-            self.update(phase="Waiting for power")
-            time.sleep(15)
-        super().checkpoint(name, done, total, phase)
 
     def cell(self, name, cfg, tiles, size):
         result = np.zeros(self.cp.shape, np.uint32)
