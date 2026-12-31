@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300" width="1000" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">Two ways to label a microscopy stack</title>
+  <desc id="desc">SAM segments overlapping tiles on each plane and links masks through depth. Cellpose processes blocks in 3D. Each produces a label volume for inspection and export.</desc>
+  <defs>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#303844"/></pattern>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#8d9daa"/></marker>
+    <g id="plane">
+      <path d="M0 -26 74 0 0 26 -74 0Z" fill="#192329" stroke="#728694" stroke-width="1.6"/>
+      <ellipse cx="-33" cy="0" rx="14" ry="6" transform="rotate(12 -33 0)"/>
+      <ellipse cx="8" cy="-8" rx="13" ry="6" transform="rotate(-9 8 -8)"/>
+      <ellipse cx="17" cy="8" rx="17" ry="6" transform="rotate(8 17 8)"/>
+    </g>
+    <path id="labels" d="M0 -26 74 0 0 26 -74 0Z" fill="#1b272f" fill-opacity=".4" stroke="#637985"/>
+    <style>
+      text {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#f4f7fa;font-size:21px;font-weight:600}
+      .sub {font-weight:400;font-size:17px;fill:#bdc9d2}
+      .mint {fill:#62eac0}
+      .gold {fill:#ffb673}
+      @media (prefers-reduced-motion:no-preference) {
+        .scan {animation:scan 3.8s ease-in-out}
+        @keyframes scan {0%,100%{transform:translateY(0)} 30%{transform:translateY(-26px)} 70%{transform:translateY(26px)}}
+      }
+    </style>
+  </defs>
+  <rect width="1000" height="300" rx="20" fill="#11161d"/>
+  <rect width="1000" height="300" rx="20" fill="url(#dots)"/>
+  <g fill="none" stroke="#8d9daa" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M210 130H226Q240 130 240 116V87Q240 74 254 74H278"/>
+    <path d="M210 130H226Q240 130 240 144V211Q240 225 254 225H278"/>
+    <path d="M707 74H739Q753 74 753 88V116Q753 130 766 130H784"/>
+    <path d="M707 225H739Q753 225 753 211V144Q753 130 766 130H784"/>
+  </g>
+  <g transform="translate(115 130)" fill="#c2d0dd">
+    <use href="#plane" y="26"/><use href="#plane"/><use href="#plane" y="-26"/>
+    <path class="scan" d="M0 -26 74 0 0 26 -74 0Z" fill="#62eac0" fill-opacity=".08" stroke="#62eac0" stroke-width="2"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="115" y="225">LIF stack</text><text class="sub" x="115" y="251">Selected Z planes</text>
+    <text x="881" y="225">3D labels</text><text class="sub" x="881" y="251">OME-TIFF + CSV</text>
+  </g>
+  <rect x="292" y="20" width="415" height="110" rx="16" fill="#162729" stroke="#386859"/>
+  <rect x="292" y="170" width="415" height="110" rx="16" fill="#292323" stroke="#73523b"/>
+  <g stroke="#62eac0" fill="#62eac0" fill-opacity=".09" stroke-width="1.6">
+    <rect x="316" y="44" width="48" height="48" rx="6"/>
+    <rect x="331" y="59" width="48" height="48" rx="6"/>
+    <ellipse cx="346" cy="75" rx="12" ry="9" fill-opacity=".6"/>
+  </g>
+  <text x="403" y="60" class="mint">SAM 3.1</text>
+  <text x="403" y="87" class="sub">Segment tiles on each plane.</text>
+  <text x="403" y="109" class="sub">Link masks across adjacent planes.</text>
+  <g transform="translate(347 224)" stroke="#ffb673" stroke-width="1.6" fill="#ffb673" fill-opacity=".1" stroke-linejoin="round">
+    <path d="M0 -34 33 -17V17L0 34 -33 17V-17Z M-33 -17 0 0 33 -17M0 0V34"/>
+    <path d="M-33 0 0 17 33 0 0 -17Z" fill-opacity=".4"/>
+  </g>
+  <text x="403" y="210" class="gold">Cellpose</text>
+  <text x="403" y="237" class="sub">Process blocks through depth.</text>
+  <text x="403" y="259" class="sub">Stitch overlapping labels.</text>
+  <g transform="translate(881 130)">
+    <use href="#labels" y="26"/><use href="#labels"/><use href="#labels" y="-26"/>
+    <g stroke-width="1.4" fill-opacity=".8">
+      <ellipse cx="-34" rx="14" ry="21" fill="#45c4a1" stroke="#74ffcf"/>
+      <ellipse cx="7" cy="-13" rx="15" ry="24" fill="#8d7dea" stroke="#c4b8ff" transform="rotate(17 7 -13)"/>
+      <ellipse cx="24" cy="12" rx="17" ry="20" fill="#d99453" stroke="#ffbc76" transform="rotate(-25 24 12)"/>
+    </g>
+    <path d="M-74 0 0 26 74 0M-74 -26 0 0 74 -26" fill="none" stroke="#d2e9f5" stroke-opacity=".55"/>
+  </g>
+</svg>
