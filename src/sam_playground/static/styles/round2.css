@@ -26,3 +26,10 @@ round-report h2{flex-wrap:wrap;margin-bottom:12px}
 .crops select{width:100%}
 round-cases p{margin-top:12px}
 @media(max-width:820px){.crops{grid-template-columns:repeat(2,minmax(0,1fr))}.crops>div:first-child{grid-column:span 2;width:50%;justify-self:center}}
+.view-pick,.rating-keys button{padding:4px 6px;font-size:12px;background:transparent;border:1px solid transparent}
+.crops strong{display:block;padding:6px 0}
+.crops .selected-view .crop{outline:2px solid var(--mint);outline-offset:2px}
+.view-pick[aria-pressed=true],.rating-keys strong,.rating-keys button[aria-pressed=true]{color:var(--mint)}
+.rating-keys{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:14px 0}
+.rating-keys button:hover,.rating-keys button[aria-pressed=true]{border-color:var(--line);background:#222c2b}
+.crops>div:not(:first-child) .crop{cursor:pointer}

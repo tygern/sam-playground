@@ -23,9 +23,70 @@ async function run() {
       assert.equal(await page.locator('dl>div').count(),52)
       assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
     }
+    await reviewShortcuts(page)
     assert.deepEqual(errors,[])
   } finally {
     await browser.close()
   }
 }
 run().catch(e=>{console.error(e);process.exitCode=1})
+
+async function reviewShortcuts(page) {
+  const sample = {label:1,x:20,y:30,z:1,voxels:90,planes:3,contrast:8}
+  const group = {trial:'CP11',title:'Test',question:'Which mask?',kind:'lost',
+    total:2,one:0,end:0,samples:[sample,{...sample,label:2}]}
+  await page.route('**/api/experiments/review/index.json', r => r.fulfill({
+    json:{batch:'test',depth:3,groups:[group]}
+  }))
+  await page.route('**/api/experiments/**/*.png', r => r.fulfill({
+    path:'src/sam_playground/static/astronaut.png'
+  }))
+  const press = key => page.keyboard.press(key)
+  await page.setViewportSize({width:1280,height:900})
+  await page.goto('/static/review.html?case=1')
+  await page.waitForSelector('.views')
+  await press('2')
+  assert.match(await page.locator('.vote [aria-pressed=true]').innerText(),/CP11/)
+  await press('n')
+  assert.match(page.url(),/case=2$/)
+  await press('ArrowLeft')
+  await press('0')
+  assert.equal(await page.locator('.vote [aria-pressed=true]').count(),0)
+  await press('ArrowUp')
+  await press('ArrowUp')
+  const z = page.locator('.adjust input').first()
+  assert.equal(await z.inputValue(),'2')
+  await press('p')
+  assert.equal(await z.inputValue(),'1')
+  await z.focus()
+  await press('ArrowRight')
+  assert.match(page.url(),/case=1$/)
+  await page.locator('.slice').first().click()
+  await press('?')
+  await page.waitForSelector('.key-guide')
+  await press('Escape')
+  assert.equal(await page.locator('.key-guide').count(),0)
+
+  // Mount the embedded review without needing a prior experiment batch.
+  await page.route('**/api/experiments/round2/cases/index.json', r => r.fulfill({
+    json:{depth:3,methods:['H8'],cases:[1,2].map(z=>({z,x:10,y:20,holdout:false}))}
+  }))
+  await page.evaluate(async()=>{
+    document.body.replaceChildren()
+    await import('/static/components/round2-cases.js')
+    const review=document.createElement('round-cases')
+    review.setAttribute('batch','test')
+    document.body.append(review)
+  })
+  await page.waitForSelector('.crops')
+  await press('s')
+  await press('3')
+  const view = page.getByLabel('Rate View 2')
+  assert.equal(await view.inputValue(),'Split')
+  await press('ArrowRight')
+  assert.equal(await view.inputValue(),'')
+  await press('ArrowLeft')
+  assert.equal(await view.inputValue(),'Split')
+  await press('0')
+  assert.equal(await view.inputValue(),'')
+}

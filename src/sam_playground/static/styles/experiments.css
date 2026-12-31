@@ -35,3 +35,12 @@ header nav a.switch{margin:0}
  header:has(nav){height:auto;flex-wrap:wrap;padding:14px 0;row-gap:10px}
  header nav{width:100%;margin:0}
 }
+.review-keys,.key-guide{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+.review-keys{margin:12px 0;color:#c4ccd5;font-size:12px}
+.review-keys button{padding:4px;background:transparent;border:0;color:inherit;font-size:inherit}
+.review-keys button:hover,.review-keys button[aria-expanded=true]{color:var(--mint)}
+.review-keys button:last-of-type{margin-left:auto}
+.key-guide{width:100%;padding:12px;background:#121418;border-radius:8px}
+.key-guide small{width:100%}
+kbd{display:inline-block;border:1px solid #48515a;border-radius:4px;padding:2px 5px;background:#22272d;font:12px ui-monospace,monospace;color:#e5eaee}
+@media(max-width:580px){.review-keys{gap:6px 10px}.review-keys button:last-of-type{margin-left:0}}
