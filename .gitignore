@@ -26,3 +26,8 @@ static/night/
 dist/
 build/
 node_modules/
+
+study/
+studies/
+exports/
+*.zip

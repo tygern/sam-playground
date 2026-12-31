@@ -8,11 +8,13 @@ from io import BytesIO
 from uuid import uuid4
 
 import numpy as np
+import tifffile
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import FileResponse
 from liffile import LifFile
 from PIL import Image
 
+from .. import saved
 from ..config import OUTPUT
 from ..imaging.lif import Analysis, View, describe, sources
 from ..imaging.preprocessing import rgb
@@ -106,6 +108,11 @@ def recent():
     return entries
 
 
+@router.get("/saved")
+def saved_jobs():
+    return [record.job for record in saved.trials()]
+
+
 @router.get("/jobs/{uid}")
 def status(uid: str):
     folder = OUTPUT / uid
@@ -134,14 +141,23 @@ def result(
     width: int | None = None,
     height: int | None = None,
 ):
-    if status(uid)["state"] != "done":
+    entry = None
+    if uid.startswith(("trial-", "shared-")):
+        entry = saved.lookup(uid)
+        if entry is None:
+            raise HTTPException(404, "Unknown saved result.")
+    elif status(uid)["state"] != "done":
         raise HTTPException(409, "Job unfinished.")
-    folder = OUTPUT / uid
+    folder = entry.folder if entry else OUTPUT / uid
     if asset in ("labels.ome.tif", "objects.csv", "settings.json"):
         return FileResponse(folder / asset, filename=asset)
     if asset not in ("overlay", "depth", "depth-labels"):
         raise HTTPException(404)
-    labels = np.load(folder / "labels.npy", mmap_mode="r")
+    labels = (
+        tifffile.memmap(folder / "labels.ome.tif", mode="r")
+        if entry
+        else np.load(folder / "labels.npy", mmap_mode="r")
+    )
     depth, h, w = labels.shape
     width = w if width is None else width
     height = h if height is None else height
@@ -152,7 +168,9 @@ def result(
             raise HTTPException(422, "Invalid Y position.")
         if asset == "depth":
             return png(
-                np.load(folder / "depth.npy", mmap_mode="r")[:, y + z, x : x + width]
+                np.load(entry.depth if entry else folder / "depth.npy", mmap_mode="r")[
+                    :, y + z, x : x + width
+                ]
             )
         ids = labels[:, y + z, x : x + width]
     else:

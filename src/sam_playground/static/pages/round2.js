@@ -24,6 +24,7 @@ class RoundReport extends LitElement{
      this.data=await res.json()
      if(!Object.hasOwn(this.data.fields,this.field))this.field=Object.keys(this.data.fields)[0]
      this.z=Math.min(this.z,(this.data.depth||9)-1)
+     if(this.data.phase==='Finished'){this.power=null;this.error=false;return}
      const power=await fetch(root+'power.json',{cache:'no-store'})
      if(power.ok)this.power=await power.json()
      this.error=false

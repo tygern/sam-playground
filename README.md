@@ -2,7 +2,9 @@
 
 Run SAM 3.1 and Cellpose locally on an Apple Silicon Mac. Inspect channels in a Leica LIF stack, segment the full field through depth, export labeled volumes, and compare methods in a browser. The interface uses FastAPI and local Lit modules with no frontend build.
 
-## Quick start
+**Received a study ZIP?** Follow [START-HERE](START-HERE.md). Use `make serve` to open the bundled study. See [sharing](docs/sharing.md) for Makefile exports and imports.
+
+## Quick start for a source checkout
 
 Install [uv](https://docs.astral.sh/uv/) and run these commands from the repository root in a Mac terminal with Metal access.
 
@@ -25,4 +27,4 @@ Image data and masks stay local. The server binds to loopback and has no authent
 - [Architecture](docs/architecture.md) and [development](docs/development.md)
 - [Third-party notices](THIRD_PARTY.md)
 
-The dashboards need local experiment outputs. No microscopy datasets, model weights or study results are included.
+The dashboards need local experiment outputs. The public source repository excludes microscopy datasets, model weights and study results. A shared ZIP can include a private study.

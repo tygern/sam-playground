@@ -54,6 +54,7 @@ class TrialReport extends LitElement{
      this.z=Math.min(this.z,(d.depth||9)-1)
      this.data=d
      this.error=false
+     if(this.data.phase==='Finished'){this.power=null;this.error=false;return}
      const power=await fetch('/api/experiments/power.json',{cache:'no-store'})
      if(power.ok)this.power=await power.json()
    } catch {this.error=true}

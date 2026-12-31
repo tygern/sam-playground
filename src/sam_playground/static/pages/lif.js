@@ -8,7 +8,7 @@ const range = n => Array.from({length:n},(_,i)=>i)
 
 class Workspace extends LitElement {
   static properties = Object.fromEntries(
-    'a z t channels panel size cx cy names model prompt confidence threshold area first last job error opacity gain row'.split(' ').map(k=>[k,{state:true}]))
+    'a z t channels panel size cx cy names model prompt confidence threshold area first last job saved error opacity gain row'.split(' ').map(k=>[k,{state:true}]))
   createRenderRoot(){return this}
   connectedCallback(){
     super.connectedCallback()
@@ -38,6 +38,7 @@ class Workspace extends LitElement {
     this.key='lif-names/'+a.file+'/'+a.series
     this.names=JSON.parse(localStorage.getItem(this.key)||'{}')
     this.job=this.error=null
+    this.saved=[]
     this.history?.clear()
   }
   get busy(){return ['queued','running'].includes(this.job?.state)}
@@ -67,24 +68,30 @@ class Workspace extends LitElement {
     if(!this.a) return
     const a=this.a
     try{
-      const records=await fetch(api+'/jobs').then(r=>r.json())
+      const [recent,extra]=await Promise.all(['/jobs','/saved'].map(async path=>{
+        const response=await fetch(api+path)
+        if(!response.ok)throw Error('Failed to read results')
+        return response.json()
+      }))
+      const records=[...recent,...extra]
       if(this.a!==a||this.busy) return
       const available=records.filter(j=>j.settings.file===a.file && j.settings.series===a.series &&
         j.settings.width===a.width && j.settings.height===a.height)
+      this.saved=available.filter(j=>j.state==='done')
       for(const job of available){
         job.signature=this.keyFor(job.settings)
-        if(!this.history.has(job.model)) this.history.set(job.model,job)
+        if(!job.title&&!this.history.has(job.model)) this.history.set(job.model,job)
       }
       if(!available.length) return
       this.panel='Stack'
-      this.selectModel(available[0].model)
+      this.selectModel(available[0].model,available[0])
       if(this.busy) this.follow(this.job)
     }catch{this.error="Couldn't load previous jobs."}
   }
-  selectModel(m){
+  selectModel(m,saved){
     this.model=m
     this.error=''
-    this.job=this.history.get(m)
+    this.job=saved||this.history.get(m)
     if(!this.job) return
     const s=this.job.settings
     this.channels=s.channels
@@ -195,10 +202,18 @@ class Workspace extends LitElement {
         <small>X ${r.x} · Y ${r.y} · ${(r.width*a.spacing[0]).toFixed(1)} µm wide</small>
         ${this.slider('gain','Display gain',0.5,3,0.1,0,'×')}
       </article>
+      ${this.saved?.length?html`<article><h2>Saved results · ${this.saved.length}</h2>
+        <select aria-label="Saved result" ?disabled=${this.busy} style="width:100%" @change=${e=>{
+          const choice=this.saved.find(j=>j.id===e.target.value)
+          if(choice){this.selectModel(choice.model,choice);this.panel='Stack'}
+        }}>
+        <option disabled .selected=${!this.job}>Choose a mask</option>
+        ${this.saved.map(j=>html`<option value=${j.id} .selected=${this.job?.id===j.id}>${j.title||((j.model==='sam'?'SAM':'Cellpose')+' · '+j.id.slice(0,8))} · ${j.count.toLocaleString()}</option>`)}
+        </select><p>Use the Z and region controls to inspect this mask. Select a model below for a new run.</p></article>`:nothing}
       <article><h2>3D segmentation</h2>
         <div class="tabs">${['cellpose','sam'].map(m=>html`<button ?disabled=${this.busy} aria-pressed=${this.model===m}
-          @click=${()=>{if(this.model!==m)this.selectModel(m)}}>${m==='sam'?'SAM 3.1':'Cellpose'}</button>`)}</div>
-        ${this.model==='sam'?html`<p>256 px tiles · linked across Z</p>
+          @click=${()=>{this.selectModel(m)}}>${m==='sam'?'SAM 3.1':'Cellpose'}</button>`)}</div>
+        ${job?.title?nothing:this.model==='sam'?html`<p>256 px tiles · linked across Z</p>
           <input ?disabled=${this.busy} aria-label="SAM prompt" type="text" maxlength="120" .value=${this.prompt} @input=${e=>this.prompt=e.target.value}>
           ${this.slider('confidence','Confidence',5,95,1,0,'%')}
           ${this.slider('area','Max mask area per tile',1,100,1,0,'%')}`:html`<p>Cellpose-SAM v2 · 3D flows</p>
@@ -208,12 +223,12 @@ class Workspace extends LitElement {
           ${range(a.depth).map(n=>html`<option value=${n} ?selected=${this[key]===n}>${n+1}</option>`)}
           </select></label>`)}</div>
         <p class="scope">Whole field · ${a.width} × ${a.height} px at native resolution. Zoom only changes the view.</p>
-        <button class="primary" ?disabled=${this.busy||this.first>=this.last||!a.spacing.every(Boolean)} @click=${this.run}>
+        <button class="primary" ?disabled=${!!job?.title||this.busy||this.first>=this.last||!a.spacing.every(Boolean)} @click=${this.run}>
         ${this.busy?'Analyzing…':'Segment whole field · '+(this.last-this.first+1)+' Z'}</button>
         <div aria-live="polite">
         ${this.error?html`<p role="alert">${this.error}</p>`:nothing}
         ${job?.state==='done'?html`<h3>${job.count} objects in field · ${job.seconds} s</h3>
-          <p>${job.model==='sam'?'SAM 3.1':'Cellpose'} · ${this.match?'Last run':'Selection changed · overlay hidden'}</p>
+          <p>${job.title||(job.model==='sam'?'SAM 3.1':'Cellpose')} · ${this.match?'Last run':'Selection changed · overlay hidden'}</p>
           <div class="links">${['labels.ome.tif','objects.csv','settings.json'].map((s,i)=>html`<a download href="/api/lif/jobs/${job.id}/${s}">${['OME-TIFF','CSV','Settings'][i]}</a>`)}</div>`:
           html`<p>${job?.message}</p>
           ${this.busy && job.total?html`<progress value=${job.done} max=${job.total}></progress>
