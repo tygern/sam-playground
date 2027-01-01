@@ -31,3 +31,4 @@ study/
 studies/
 exports/
 *.zip
+.sam-import-*/

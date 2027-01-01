@@ -121,7 +121,7 @@ def install(z, study):
     total = sum(z.getinfo(folder + n).file_size for n in records)
     if total > shutil.disk_usage(study.parent).free:
         raise ValueError("Not enough free space")
-    with tempfile.TemporaryDirectory(dir=study.parent) as tmp:
+    with tempfile.TemporaryDirectory(dir=study.parent, prefix=".sam-import-") as tmp:
         incoming = Path(tmp) / "incoming"
         processed = 0
         print(f"Importing {len(records):,} files ({total / 1e9:.1f} GB)…", flush=True)
