@@ -2,7 +2,7 @@
 
 Compare **SAM 3.1** and **Cellpose** on an Apple Silicon Mac. Explore a Leica LIF stack, inspect individual masks through depth, or try a text prompt on a single photo.
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Review masks](#review-masks) · [Share a study](docs/sharing.md)
+[Received a study ZIP?](START-HERE.md) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Review masks](#review-masks) · [Share a study](docs/sharing.md)
 
 ![Stack viewer showing colored Cellpose labels, a horizontal section line, and the corresponding XZ slice below](docs/images/volume.png)
 
@@ -54,6 +54,8 @@ Look at the elongated object in the center. The mint Cellpose outline and the or
 | Move through depth | ↓ / ↑ |
 | Toggle outlines | O |
 | Show all shortcuts | ? |
+
+Use **Export all reviews** to return both rounds in one JSON file. Organizers can [combine reviews](docs/reviewing-results.md#combining-reviews) and revisit cases where reviewers disagree.
 
 [Review saved results](docs/reviewing-results.md) or [run an experiment](docs/running-experiments.md). The public checkout includes the plans. The dashboards populate from local results.
 

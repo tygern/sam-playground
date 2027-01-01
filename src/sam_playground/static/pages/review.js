@@ -1,3 +1,4 @@
+import '../components/review-share.js'
 import {LitElement, html, nothing} from 'lit'
 
 import {bindReviewKeys,shortcutBar} from '../lib/review-keys.js'
@@ -102,6 +103,7 @@ class InstanceReview extends LitElement {
     const left=g.kind==='lost'?'Cellpose':g.trial
     return html`<header><img src="icon.svg" width="32"><h1>Instance review</h1>
       <span class="chip">Microscopy</span><nav><a class="switch" href="methods.html">Methods</a><a class="switch" href="experiments.html">All results</a></nav></header>
+      <review-share></review-share>
       <div class="groups">${this.data.groups.map(t=>html`<button aria-pressed=${g===t} @click=${()=>this.choose(t,5)}>
       <b>${t.trial}</b> ${t.title}<small>${num(t.total)} flagged</small></button>`)}</div>
       <section class="inspect">

@@ -24,6 +24,7 @@ async function run() {
       assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth))
     }
     await reviewShortcuts(page)
+    await reviewExchange(page)
     assert.deepEqual(errors,[])
   } finally {
     await browser.close()
@@ -89,4 +90,43 @@ async function reviewShortcuts(page) {
   assert.equal(await view.inputValue(),'Split')
   await press('0')
   assert.equal(await view.inputValue(),'')
+}
+
+async function reviewExchange(page){
+  const fs=require('node:fs/promises')
+  await page.route('**/api/experiments/round2/progress.json',r=>r.fulfill({json:{batch:'test'}}))
+  await page.route('**/api/experiments/round2/cases/index.json',r=>r.fulfill({json:{
+    methods:['Cellpose','CP07','D4','H8'],cases:[{holdout:false},{holdout:true}]
+  }}))
+  await page.goto('/static/review.html?case=1')
+  await page.locator('review-share input').fill('Ada')
+  await page.locator('.vote button').first().click()
+  await page.evaluate(()=>localStorage.setItem('test:ratings',JSON.stringify({'0/H8':'Correct','1/H8':'Merged'})))
+  const download=page.waitForEvent('download')
+  await page.locator('review-share button').click()
+  const ada=JSON.parse(await fs.readFile(await (await download).path(),'utf8'))
+  assert.equal(ada.reviewer,'Ada')
+  assert.equal(ada.votes[0]['CP11-1'],'Cellpose')
+  assert.equal(ada.votes[1]['1/H8'],'Merged')
+  const ben={...ada,reviewer:'Ben',votes:[{'CP11-1':'Neither'},{'0/H8':'Split','1/H8':'Merged'}]}
+  await page.goto('/static/consensus.html')
+  const upload=async(...files)=>{
+    await page.locator('input[type=file]').setInputFiles(files.map((f,i)=>({
+      name:i+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(f))
+    })))
+  }
+  await upload(ada,ben,ada,{...ada,study:'wrong'},{...ada,votes:[{bad:'Unsure'},{}]})
+  await page.getByText(/Unknown case/).waitFor()
+  assert.match(await page.locator('[role=status]').innerText(),/Already imported.*do not match/s)
+  await page.reload()
+  await page.getByText('Reviewer progress · 2').waitFor()
+  assert.equal(await page.locator('.conflict').count(),2)
+  assert.match(await page.locator('table').last().innerText(),/50%/)
+  await page.locator('input[type=checkbox]').check()
+  assert.equal(await page.locator('.conflict').count(),1)
+  page.once('dialog',d=>d.accept())
+  await upload({...ada,reviewer:'BEN'})
+  await page.getByText('Cases to revisit · 0').waitFor()
+  assert.equal(await page.locator('table').first().locator('tbody tr').count(),2)
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('test:ratings'))),ada.votes[1])
 }

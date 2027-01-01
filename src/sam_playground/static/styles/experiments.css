@@ -44,3 +44,8 @@ header nav a.switch{margin:0}
 .key-guide small{width:100%}
 kbd{display:inline-block;border:1px solid #48515a;border-radius:4px;padding:2px 5px;background:#22272d;font:12px ui-monospace,monospace;color:#e5eaee}
 @media(max-width:580px){.review-keys{gap:6px 10px}.review-keys button:last-of-type{margin-left:0}}
+review-share{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+review-share label{margin:0;display:flex;align-items:center;gap:10px}
+review-share input[type=text]{width:168px;padding:9px;margin:0;font-size:14px}
+review-share a{color:var(--mint);font-size:13px}
+review-share small{color:var(--muted)}

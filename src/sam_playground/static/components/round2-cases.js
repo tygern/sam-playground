@@ -1,3 +1,4 @@
+import '../components/review-share.js'
 import {LitElement,html,nothing} from 'lit'
 
 import {bindReviewKeys,shortcutBar} from '../lib/review-keys.js'
@@ -5,7 +6,7 @@ import {bindReviewKeys,shortcutBar} from '../lib/review-keys.js'
 const viewKeys='asdf'
 const dir='/api/experiments/round2/cases/'
 
-const ratings=['Correct','Merged','Split','Missed','False detection','Boundary error','Ambiguous']
+import {ratings} from '../lib/reviews.js'
 class RoundCases extends LitElement{
  static properties=Object.fromEntries('data i z zoom blind holdout hybrid votes error active showKeys hideOutlines'.split(' ').map(k=>[k,{state:true}]))
  createRenderRoot(){return this}
@@ -24,7 +25,17 @@ class RoundCases extends LitElement{
      const r=await fetch(dir+'index.json')
      this.data=await r.json()
      Object.assign(this,{blind:true,holdout:false,hybrid:'H8',zoom:1,votes:JSON.parse(localStorage.getItem(this.storageKey)||'{}')})
-     this.go(0)
+     const params=new URLSearchParams(location.search)
+     const i=Number(params.get('case'))-1
+     const method=params.get('method')
+     if(this.data.cases[i]){
+       this.holdout=this.data.cases[i].holdout
+       if(this.data.methods.includes(method)&&!['Cellpose','CP07','D4'].includes(method))this.hybrid=method
+       this.go(this.list.findIndex(c=>c.i===i))
+       this.active=Math.max(0,this.methodsFor(this.list[this.i]).indexOf(method))
+       await this.updateComplete
+       this.scrollIntoView()
+     }else this.go(0)
    }catch{this.error=true}
  }
  disconnectedCallback(){
@@ -81,6 +92,7 @@ class RoundCases extends LitElement{
    const pos=100*this.z/((this.data.depth||9)-1)+'% 0'
    return html`<section>
     <h2>Disagreement review · ${this.i+1} / ${list.length} <small>${Object.keys(this.votes).length} ratings on this browser</small></h2>
+    <review-share></review-share>
     <div class="summary">
      <button @click=${()=>this.go(this.i-1)}>← Previous</button>
      <button @click=${()=>this.go(this.i+1)}>Next →</button>
@@ -107,7 +119,7 @@ class RoundCases extends LitElement{
      ${ratings.map((v,i)=>html`<button aria-keyshortcuts=${i+1} aria-pressed=${this.votes[c.i+'/'+methods[this.active]]===v} @click=${()=>this.rate(v)}><kbd>${i+1}</kbd> ${v}</button>`)}
      <button aria-keyshortcuts="0" @click=${()=>this.rate('')}><kbd>0</kbd> Clear</button>
     </div>
-    <p>Review the center of each crop across depth. X ${c.x} · Y ${c.y} · Original signal shown at 3× display brightness. ${this.blind?'':c.group}</p>
+    <p>Review the center of each crop across depth. Study case ${c.i+1} · X ${c.x} · Y ${c.y} · Original signal shown at 3× display brightness. ${this.blind?'':c.group}</p>
    </section>`
  }
 }
