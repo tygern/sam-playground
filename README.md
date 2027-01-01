@@ -10,7 +10,16 @@ Compare **SAM 3.1** and **Cellpose** on an Apple Silicon Mac. Explore a Leica LI
 
 ## Quick start
 
-**Received a study ZIP?** Start with [the handoff guide](START-HERE.md). Run `make serve` in the extracted folder to browse saved results without running inference.
+**Received a study ZIP?** [Follow the setup guide](START-HERE.md). Keep the ZIP compressed. Clone the app once and import the private data separately.
+
+```sh
+git clone https://github.com/tygern/sam-playground.git
+cd sam-playground
+make import ZIP="$HOME/Downloads/study.zip"
+make serve
+```
+
+Use your actual ZIP filename. Later, stop the server, run `git pull --ff-only` and restart with `make serve`. The imported `study/` folder stays outside Git.
 
 **Starting from source?** Install [uv](https://docs.astral.sh/uv/) and run these commands from the repository root in a Mac terminal with Metal access.
 

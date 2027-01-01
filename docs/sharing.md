@@ -1,18 +1,31 @@
-# Share complete studies or individual results
+# Share study data separately from the app
 
-Use the Makefile from the project root. The default study lives in `study/`. Override it consistently with `STUDY="studies/my project"` for independent workspaces. The Makefile sets SAM_HOME to the selected folder. Bare uv commands use the current directory unless you set SAM_HOME yourself.
+Send collaborators the [setup guide](../START-HERE.md) and a private download link to a study ZIP. They clone the app once. For software updates they can run `git pull --ff-only` and restart with `make serve`. There is no need to send a new ZIP for a code change.
 
-## Complete study
+## Export a complete study
+
+Run Make from the repository root. It sets `SAM_HOME` to `study/` by default. Use `STUDY="studies/my project"` consistently to select another workspace.
 
 ```sh
 make status
 make list
-make share ZIP=exports/full-study.zip
+make share ZIP=exports/study.zip
 ```
 
-Use a completed, dedicated workspace. Pause any edits before packing. The archive contains the source, its lockfile, guides, Makefile and tests, plus supported study files under data, .results and experiments. This includes **all** LIF files, reports, labels, caches and local YAML settings in that study. Inspect what you are about to share. The ZIP is unencrypted. Git history, model weights in the usual caches, virtual environments and browser ratings are excluded. Use restricted storage. No network upload is performed.
+Use a completed, dedicated workspace and pause edits while packing. Inspect it before sharing. The unencrypted ZIP includes supported files under `data/`, `.results/` and `experiments/`, plus `dataset.json` if present. This includes all LIF images, reports, review cases, labels, experiment caches and local YAML settings there. The application, normal model caches and browser votes stay outside the ZIP. Upload it yourself to restricted storage.
 
-The recipient extracts the complete ZIP with a ZIP64-capable utility, then runs `make verify` and `make serve` from the extracted folder. The embedded SHA-256 manifest checks integrity against the delivery snapshot. It does not authenticate the sender. Run verification before adding or modifying results.
+## Import or update a study
+
+From a fresh clone, with the ZIP still compressed, run the following commands.
+
+```sh
+make import ZIP="$HOME/Downloads/study.zip"
+make serve
+```
+
+Import verifies file sizes and SHA-256 checksums in a temporary directory before installing the study. Only use a trusted source. Checksums do not authenticate the sender. Older combined ZIPs are supported and their code is ignored. Use `make verify` to recheck the imported files against the original manifest. Changes to those files will cause verification to fail.
+
+For a new snapshot, give the ZIP a new name and import it alongside the previous study. See [updating the app and study](../START-HERE.md#next-time). Keep a separate browser profile or port for each study, especially when batch names repeat. To send just one new result, use the smaller packages below.
 
 ## Incremental handoff
 

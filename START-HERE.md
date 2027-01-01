@@ -1,28 +1,52 @@
-# Open the shared microscopy study
+# Open a shared study on an Apple Silicon Mac
 
-This folder contains the app and a private study. Keep the complete folder together, including hidden files. There is no need to clone a repository. Work locally after downloading the ZIP. The original LIF, experiment outputs, and review images may be sensitive. Share only with authorized collaborators.
+Get the app from GitHub and the private study ZIP from the organizer. **Leave the ZIP compressed.** The import command reads it directly. The study includes the original LIF, saved segmentations, dashboards and review cases. Keep it in authorized storage.
 
-## On an Apple Silicon Mac
+## First setup
 
-1. **Extract the full study ZIP.** Allow about 60 GB of free space for this delivery, including the ZIP, extracted files and Python dependencies. Double-click the downloaded ZIP in Finder. Open the extracted `SAM-Playground` folder. It should contain `Makefile`, `manifest.json` and `study/`. The full ZIP includes the app. Skip `make import`, which is for separate dataset and experiment packages.
+1. **Prepare your Mac.** Allow about 60 GB free for this delivery, including the download, imported files and software. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) or use `brew install uv` if you have Homebrew. In Terminal, check `uv --version`, `git --version` and `make --version`. If Git or Make is missing, run `xcode-select --install` and finish installing Apple's command line tools.
 
-2. **Set up your Mac.** Install [uv](https://docs.astral.sh/uv/getting-started/installation/). If you use Homebrew, run `brew install uv`. Open Terminal and check `uv --version` and `make --version`. If Make is missing, run `xcode-select --install` and finish installing Apple's command line tools. Stay online for the first setup.
-
-3. **Start the app from the extracted folder.** In Terminal, type `cd` followed by a space, drag the extracted `SAM-Playground` folder into Terminal and press Return. Verify the delivery before changing any files.
+2. **Clone the app once.** Run these commands in Terminal. Stay online for the first setup.
 
     ```sh
-    make verify
+    cd ~
+    git clone https://github.com/tygern/sam-playground.git
+    cd sam-playground
     ```
 
-    Wait for “Verified … files”. If verification fails on a fresh copy, extract again into a new folder or ask the sender for a fresh download. Keep any existing work. After verification, run the following in the same Terminal window.
+3. **Load the study and open the app.** Replace `study.zip` below with the actual download name. You can also type `make import ZIP=` and drag the ZIP from Finder into Terminal immediately after the equals sign.
+
+    ```sh
+    make import ZIP="$HOME/Downloads/study.zip"
+    ```
+
+    The first run installs dependencies. Import checks every study file as it unpacks into `study/`. Wait for “Verified” and “Installed”. You can repeat the integrity check at any time before modifying the data with `make verify`. Then start the app.
 
     ```sh
     make serve
     ```
 
-    The first launch installs the software dependencies. When the server starts, open [the study](http://127.0.0.1:8013/). Leave Terminal running. Press Control-C to stop. Next time, return to the same folder and run only `make serve`.
+    Open [the study](http://127.0.0.1:8013/) once the server starts. Leave Terminal running. Press Control-C to stop. If Make reports “No rule to make target”, run `cd ~/sam-playground` first.
 
-    If Make reports “No rule to make target”, check that you opened the folder containing `Makefile`. If the port is busy, use `make serve PORT=8014` and change the port in the links below to 8014. Keep using the same port and browser profile to see your saved ratings.
+## Next time
+
+Run `cd ~/sam-playground` and `make serve`. No need to import again. Keep using the same browser profile, hostname and port to see your saved ratings.
+
+**To update the app**, stop the server with Control-C. From the cloned folder run the following commands. Your local study stays in place.
+
+```sh
+git pull --ff-only
+make serve
+```
+
+**To open a revised study**, export your ratings first. Import into a new folder and use a different port to keep browser votes separate. Replace the example name with the new download. Use the same folder and port each time you return to that study.
+
+```sh
+make import STUDY=studies/v2 ZIP="$HOME/Downloads/study-v2.zip"
+make serve STUDY=studies/v2 PORT=8014
+```
+
+Use [port 8014](http://127.0.0.1:8014/) for that version, including in the links below. The importer refuses to overwrite an existing study. If you received an older ZIP containing both code and data, the same import command reads only its study files.
 
 ## Inspect the results
 

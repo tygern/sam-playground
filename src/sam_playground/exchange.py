@@ -1,4 +1,4 @@
-"""Send a LIF file once, then exchange individual segmentation results."""
+"""Exchange studies, individual LIF images and segmentation results."""
 
 import argparse
 import hashlib
@@ -6,12 +6,13 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 import numpy as np
 import tifffile
 
-from .config import DATA, OUTPUT
+from . import study_archive
+from .config import DATA, OUTPUT, ROOT
 from .saved import NAME, lookup, trials
 
 ASSETS = ("objects.csv", "settings.json", "labels.ome.tif", "depth.npy")
@@ -67,6 +68,8 @@ def pack(target, filename=None, run=None):
 
 def install(source):
     with ZipFile(source) as z:
+        if "exchange.json" not in z.namelist():
+            return study_archive.install(z, ROOT)
         info = json.loads(z.read("exchange.json"))
         if info["version"] != 1 or info["kind"] not in ("dataset", "experiment"):
             raise ValueError("Unknown exchange format")
@@ -125,7 +128,9 @@ def install(source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["dataset", "experiment", "import", "list"])
+    parser.add_argument(
+        "action", choices=["share", "verify", "dataset", "experiment", "import", "list"]
+    )
     parser.add_argument("--file")
     parser.add_argument("--run")
     parser.add_argument("--zip", type=Path)
@@ -139,9 +144,13 @@ def main():
         for record in trials():
             print(record.job["id"], record.job["title"])
         return
+    if args.action == "verify":
+        return study_archive.verify(ROOT)
     if not args.zip:
         parser.error("Specify ZIP")
-    if args.action == "import":
+    if args.action == "share":
+        study_archive.pack(ROOT, args.zip)
+    elif args.action == "import":
         install(args.zip)
     elif args.action == "experiment" and args.run:
         pack(args.zip, run=args.run)
@@ -152,4 +161,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, BadZipFile) as error:
+        raise SystemExit(str(error)) from None
