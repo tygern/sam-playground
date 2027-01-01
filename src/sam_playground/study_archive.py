@@ -4,6 +4,7 @@ import hashlib
 import json
 import shutil
 import tempfile
+import time
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -25,6 +26,7 @@ def supported(name):
     ) and (
         path.as_posix() == name
         and ".." not in path.parts
+        and ":" not in name
         and "\\" not in name
         and "\x00" not in name
     )
@@ -104,7 +106,9 @@ def report(records):
 
 def install(z, study):
     if study.exists() or study.is_symlink():
-        raise ValueError(f"{study} already exists. Choose a new STUDY=studies/name.")
+        raise ValueError(
+            f"{study} already exists. To keep this study and load another, run uv run sam import --study studies/new."
+        )
     prefix = LEGACY if LEGACY + MANIFEST in z.namelist() else ""
     if prefix + MANIFEST not in z.namelist():
         raise ValueError("Expected a study, dataset or experiment ZIP")
@@ -119,24 +123,32 @@ def install(z, study):
         raise ValueError("Unexpected archive contents")
     study.parent.mkdir(parents=True, exist_ok=True)
     total = sum(z.getinfo(folder + n).file_size for n in records)
-    if total > shutil.disk_usage(study.parent).free:
-        raise ValueError("Not enough free space")
+    free = shutil.disk_usage(study.parent).free
+    if total > free:
+        raise ValueError(
+            f"Need {total / 1e9:.1f} GB to import. Only {free / 1e9:.1f} GB available."
+        )
     with tempfile.TemporaryDirectory(dir=study.parent, prefix=".sam-import-") as tmp:
         incoming = Path(tmp) / "incoming"
         processed = 0
-        print(f"Importing {len(records):,} files ({total / 1e9:.1f} GB)…", flush=True)
+        started = last = time.monotonic()
+        print(f"Importing {len(records):,} files ({total / 1e9:.1f} GB)...", flush=True)
         for name, metadata in records.items():
             path = incoming / name
             path.parent.mkdir(parents=True, exist_ok=True)
             with z.open(folder + name) as src, path.open("xb") as dst:
                 if record(src, dst) != metadata:
                     raise ValueError(f"Checksum mismatch: {name}")
-            before = processed
             processed += metadata["bytes"]
-            if processed // 2_000_000_000 > before // 2_000_000_000:
+            now = time.monotonic()
+            if processed and now - last >= 2:
+                remaining = (now - started) * (total - processed) / processed
                 print(
-                    f"Checked {processed / 1e9:.1f} of {total / 1e9:.1f} GB", flush=True
+                    f"Verified {processed / total:.0%}  {processed / 1e9:.1f} / {total / 1e9:.1f} GB  "
+                    f"about {remaining:.0f}s left",
+                    flush=True,
                 )
+                last = now
         (incoming / MANIFEST).write_text(manifest(records))
         incoming.rename(study)
     report(records)
@@ -144,6 +156,10 @@ def install(z, study):
 
 
 def verify(study):
+    if not (study / MANIFEST).is_file():
+        raise ValueError(
+            "No imported study manifest here. Check --study or run uv run sam import."
+        )
     records = read_records((study / MANIFEST).read_text())
     for name, expected in records.items():
         path = (study / name).resolve()

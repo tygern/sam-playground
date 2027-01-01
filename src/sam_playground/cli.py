@@ -9,13 +9,14 @@ import time
 from collections import Counter
 from importlib.metadata import version
 from pathlib import Path
+from zipfile import BadZipFile
 
 import yaml
 
-from .config import OUTPUT, PACKAGE, PLANS, WEB
-
 
 def status():
+    from .config import WEB
+
     found = False
     for file in ["progress.json", "cp-progress.json", "round2/progress.json"]:
         path = WEB / file
@@ -34,6 +35,7 @@ def status():
 
 
 def record(folder, settings):
+    from .config import PACKAGE
     from .experiments.checkpoints import save
     from .models.sam import MODEL
 
@@ -61,6 +63,8 @@ def record(folder, settings):
 
 
 def launch(arg, resuming):
+    from .config import OUTPUT, WEB
+
     path = Path(arg)
     if path.is_file():
         doc = yaml.safe_load(path.read_text())
@@ -110,11 +114,43 @@ def launch(arg, resuming):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="sam-playground")
+    parser = argparse.ArgumentParser(prog="uv run sam")
     commands = parser.add_subparsers(dest="command", required=True)
-    serve = commands.add_parser("serve", help="Start the local FastAPI server")
+    workspace = argparse.ArgumentParser(add_help=False)
+    workspace.add_argument(
+        "--study",
+        default=os.getenv("SAM_HOME", "study"),
+        help="Study folder (default: study/ or SAM_HOME)",
+    )
+
+    def command(name, help_text):
+        return commands.add_parser(name, help=help_text, parents=[workspace])
+
+    incoming = command("import", "Load a ZIP from imports/ or a given path")
+    incoming.add_argument("archive", type=Path, nargs="?", help="Optional ZIP path")
+    command("verify", "Recheck an imported study against its manifest")
+    command("list", "List saved result IDs")
+    command("status", "Show experiment progress")
+    for name, help_text in [
+        ("share", "Export a complete study"),
+        ("dataset", "Export a single LIF file"),
+        ("experiment", "Export a saved result"),
+    ]:
+        export = command(name, help_text)
+        if name == "dataset":
+            export.add_argument("file", help="Filename in the study's data folder")
+        if name == "experiment":
+            export.add_argument("run", help="Result ID from uv run sam list")
+        export.add_argument(
+            "--zip",
+            type=Path,
+            default=Path("exports")
+            / ("study.zip" if name == "share" else name + ".zip"),
+            help="Destination ZIP path",
+        )
+    serve = command("serve", "Start the local FastAPI server")
     serve.add_argument("--port", type=int, default=8013)
-    exp = commands.add_parser("experiments")
+    exp = command("experiments", "Run or resume experiment batches")
     actions = exp.add_subparsers(dest="action", required=True)
     for a in ["run", "resume"]:
         actions.add_parser(a).add_argument(
@@ -123,15 +159,23 @@ def main():
     for a in ["status", "sweep", "review", "templates"]:
         actions.add_parser(a)
     args = parser.parse_args()
+    # Set the study before importing any module that reads config, including workers.
+    os.environ["SAM_HOME"] = str(Path(args.study).expanduser().resolve())
     if args.command == "serve":
         import uvicorn
 
         uvicorn.run("sam_playground.main:app", host="127.0.0.1", port=args.port)
         return
     try:
-        if args.action == "status":
+        if args.command not in ("experiments", "status"):
+            from .exchange import dispatch
+
+            return dispatch(args)
+        if args.command == "status" or args.action == "status":
             status()
         elif args.action == "templates":
+            from .config import PLANS
+
             print(PLANS)
         elif args.action == "sweep":
             from .experiments import cellpose_sweep
@@ -144,5 +188,7 @@ def main():
             review.main()
         else:
             launch(args.plan, args.action == "resume")
-    except (ValueError, OSError, yaml.YAMLError) as err:
-        parser.error(str(err))
+    except (ValueError, OSError, BadZipFile, yaml.YAMLError) as err:
+        raise SystemExit(str(err)) from None
+    except (KeyboardInterrupt, EOFError):
+        raise SystemExit("Cancelled.") from None

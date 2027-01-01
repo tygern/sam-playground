@@ -2,7 +2,7 @@
 
 ## Leica LIF stacks
 
-Place local .lif files in data/ and refresh the page. The browser lists supported
+Place local .lif files in the study’s data/ folder (default study/data/) and refresh the page. The browser lists supported
 series and requests planes from the server. It never uploads a whole LIF file.
 The reader supports ordinary XY stacks with Z, channel and time dimensions.
 Unmerged tile axes and other non-singleton dimensions are unsupported.
@@ -28,7 +28,7 @@ Unmerged tile axes and other non-singleton dimensions are unsupported.
    Z range hides mismatched overlays.
 5. Download the full ZYX integer label volume (OME-TIFF), CSV with voxel counts
    and estimated volumes, and JSON with source and settings. Each job persists
-   in .results/ with local display arrays. Delete obsolete result folders when
+   in study/.results/ with local display arrays. Delete obsolete result folders when
    no longer needed. Data, results and model caches are Git-ignored.
 
 ## Single images

@@ -27,6 +27,7 @@ requires = ["uv_build>=0.11,<0.15"]
 build-backend = "uv_build"
 
 [project.scripts]
+sam = "sam_playground.cli:main"
 sam-playground = "sam_playground.cli:main"
 
 [tool.ruff]

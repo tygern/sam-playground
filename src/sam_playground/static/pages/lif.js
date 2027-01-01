@@ -242,7 +242,7 @@ class Workspace extends LitElement {
     return html`<header><div class="logo"><img src="/static/icon.svg" width="23"></div>
       <h1>SAM Playground</h1><span class="chip">LIF</span>
       <div class="local">Local processing</div><a class="switch" href="/static/experiments.html">Experiments</a><a class="switch" href="?photo">Single image</a></header>
-    ${!a?html`<p>Place a supported Leica .lif stack in data/ and refresh.</p>`:html`
+    ${!a?html`<p>Place a supported Leica .lif stack in the study’s data/ folder (default study/data/) and refresh.</p>`:html`
       <main style="--gain:${this.gain}">
         <section class="bench">
           <div class="bar"><select aria-label="File and series" ?disabled=${this.busy} @change=${e=>{this.choose(this.files[+e.target.value]);this.restore()}}>

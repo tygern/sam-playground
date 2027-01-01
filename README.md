@@ -15,20 +15,26 @@ Compare **SAM 3.1** and **Cellpose** on an Apple Silicon Mac. Explore a Leica LI
 ```sh
 git clone https://github.com/tygern/sam-playground.git
 cd sam-playground
-make import ZIP="$HOME/Downloads/study.zip"
-make serve
 ```
 
-Use your actual ZIP filename. Later, stop the server, run `git pull --ff-only` and restart with `make serve`. The imported `study/` folder stays outside Git.
+Move the downloaded ZIP into the **imports** folder inside `sam-playground`. In the same terminal on Mac or Windows, run these commands one at a time.
+
+```sh
+uv run sam import
+uv run sam serve
+```
+
+If several archives appear, choose one by number. Later, stop the server, run `git pull --ff-only` and restart with `uv run sam serve`. The imported `study/` folder stays outside Git.
+
+Run `uv run sam --help` for all commands. If your existing workspace has `data/` and `.results/` at the repository root, use `uv run sam serve --study .`.
 
 **Starting from source?** Install [uv](https://docs.astral.sh/uv/) and run these commands from the repository root in a Mac terminal with Metal access.
 
 ```sh
-uv sync --locked
-uv run --locked sam-playground serve
+uv run sam serve
 ```
 
-Open [the local app](http://127.0.0.1:8013). To explore microscopy data, place a `.lif` file in `data/` and refresh. Pick a channel and Z range, then choose **Segment whole field**. Zooming changes the view while inference uses the full field at native resolution.
+Open [the local app](http://127.0.0.1:8013). To explore microscopy data, place a `.lif` file in `study/data/` and refresh. Pick a channel and Z range, then choose **Segment whole field**. Zooming changes the view while inference uses the full field at native resolution.
 
 Without a LIF file, the app starts with a sample photograph. The first inference can download several GB of model weights.
 

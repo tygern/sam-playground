@@ -21,8 +21,19 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1
           npx playwright install chromium
-          uv run --locked sam-playground serve --port 18013 &
+          uv run --locked sam serve --port 18013 &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 10 --retry-delay 1 --retry-connrefused -fsS http://127.0.0.1:18013/api/lif
           node tests/smoke.cjs
+  windows-study:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --locked sam --help
+      - run: uv run --locked python -m unittest tests.integration.test_cli tests.integration.test_study_archive tests.integration.test_exchange
+      - name: Check local review pages
+        run: |
+          uv run --locked python -c "from fastapi.testclient import TestClient; from sam_playground.main import app; client = TestClient(app); assert all(client.get('/static/' + page + '.html').status_code == 200 for page in ['review', 'round2', 'consensus'])"

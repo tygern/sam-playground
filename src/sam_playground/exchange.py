@@ -1,6 +1,5 @@
 """Exchange studies, individual LIF images and segmentation results."""
 
-import argparse
 import hashlib
 import json
 import shutil
@@ -41,7 +40,7 @@ def pack(target, filename=None, run=None):
     if run:
         entry = lookup(run)
         if not entry:
-            raise ValueError("Use an ID from make list")
+            raise ValueError("Use an ID from uv run sam list")
         filename = entry.job["settings"]["file"]
         paths = {name: entry.folder / name for name in ASSETS}
         paths["depth.npy"] = entry.depth
@@ -121,47 +120,110 @@ def install(source):
                 ):
                     if arr.shape != shape or arr.dtype.kind != "u":
                         raise ValueError("Unexpected label or depth volume")
+                del arr  # Release the last file mapping before renaming on Windows.
                 (folder / "job.json").write_text(json.dumps(info["job"], indent=2))
                 folder.rename(target)
         print("Installed", target)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "action", choices=["share", "verify", "dataset", "experiment", "import", "list"]
-    )
-    parser.add_argument("--file")
-    parser.add_argument("--run")
-    parser.add_argument("--zip", type=Path)
-    args = parser.parse_args()
-    if args.action == "list":
+def archive_kind(path):
+    with ZipFile(path) as z:
+        for name in ("exchange.json", "manifest.json", "SAM-Playground/manifest.json"):
+            if name not in z.namelist():
+                continue
+            if z.getinfo(name).file_size > 64 * 1024**2:
+                raise ValueError("Manifest too large")
+            raw = z.read(name)
+            if name == "exchange.json":
+                info = json.loads(raw)
+                if not isinstance(info, dict):
+                    break
+                if info.get("version") == 1 and info.get("kind") in (
+                    "dataset",
+                    "experiment",
+                ):
+                    return info["kind"]
+            else:
+                study_archive.read_records(
+                    raw, legacy=name.startswith(study_archive.LEGACY)
+                )
+                return "study"
+    raise ValueError("Unrecognized ZIP")
+
+
+def choose_archive(folder):
+    folder.mkdir(exist_ok=True)
+    choices = []
+    for path in sorted(folder.iterdir(), key=lambda p: p.name.casefold()):
+        if path.suffix.lower() != ".zip" or not path.is_file():
+            continue
+        try:
+            choices.append((path, archive_kind(path)))
+        except (
+            BadZipFile,
+            OSError,
+            ValueError,
+            RuntimeError,
+            KeyError,
+            AttributeError,
+            TypeError,
+        ):
+            print(f"Skipping {path.name} (unrecognized or incomplete ZIP).")
+    if not choices:
+        raise ValueError(
+            f"Put a SAM Playground ZIP in {folder.resolve()} and run uv run sam import again. Leave it compressed."
+        )
+    if len(choices) == 1:
+        return choices[0][0]
+    print("Available archives in imports/:")
+    for i, (path, kind) in enumerate(choices, 1):
+        size = path.stat().st_size
+        label = f"{size / 1e9:.2f} GB" if size >= 1e9 else f"{size / 1e6:.1f} MB"
+        print(f"  {i}. {path.name}  ({kind}, {label})")
+    while True:
+        answer = input("Choose a number [1] or q to cancel: ").strip() or "1"
+        if answer.lower() == "q":
+            raise SystemExit("Cancelled.")
+        if answer.isdecimal() and len(answer) < 10 and 1 <= int(answer) <= len(choices):
+            return choices[int(answer) - 1][0]
+        print(f"Enter a number from 1 to {len(choices)}.")
+
+
+def dispatch(args):
+    if args.command == "list":
         for path in OUTPUT.glob("*/status.json"):
             if entry := lookup(path.parent.name):
                 print(
                     path.parent.name, entry.job["model"], entry.job["settings"]["file"]
                 )
-        for record in trials():
-            print(record.job["id"], record.job["title"])
-        return
-    if args.action == "verify":
-        return study_archive.verify(ROOT)
-    if not args.zip:
-        parser.error("Specify ZIP")
-    if args.action == "share":
-        study_archive.pack(ROOT, args.zip)
-    elif args.action == "import":
-        install(args.zip)
-    elif args.action == "experiment" and args.run:
-        pack(args.zip, run=args.run)
-    elif args.action == "dataset" and args.file:
-        pack(args.zip, filename=args.file)
-    else:
-        parser.error("Specify RUN for an experiment or FILE for a dataset")
-
-
-if __name__ == "__main__":
-    try:
-        main()
-    except (OSError, ValueError, BadZipFile) as error:
-        raise SystemExit(str(error)) from None
+        for result in trials():
+            print(result.job["id"], result.job["title"])
+    elif args.command == "verify":
+        study_archive.verify(ROOT)
+    elif args.command == "share":
+        study_archive.pack(ROOT, args.zip.expanduser())
+    elif args.command == "import":
+        path = (
+            args.archive.expanduser()
+            if args.archive
+            else choose_archive(Path("imports"))
+        )
+        print(f"Loading {path.name} into {ROOT}", flush=True)
+        try:
+            install(path)
+        except (
+            KeyError,
+            TypeError,
+            AttributeError,
+            BadZipFile,
+            json.JSONDecodeError,
+        ) as error:
+            raise ValueError(
+                "Invalid or incomplete archive. Check the download and try again."
+            ) from error
+        option = "" if args.study == "study" else f' --study "{args.study}"'
+        print(f"Ready. Start the app with uv run sam serve{option}")
+    elif args.command == "experiment":
+        pack(args.zip.expanduser(), run=args.run)
+    elif args.command == "dataset":
+        pack(args.zip.expanduser(), filename=args.file)

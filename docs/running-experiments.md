@@ -3,25 +3,25 @@
 The included plans reproduce a particular nine-plane, single-channel study. The input and completed baseline jobs are local prerequisites. The plans are templates, and their preview coordinates need to fit your image.
 
 1. Create matching whole-field SAM and Cellpose jobs using the same LIF file, series, time, channels and Z range in the viewer. Use a calibrated 8-bit stack. For the original SAM baseline use “nucleus”, 11% confidence and an 11% maximum tile area. Use Cellpose threshold 0.
-2. Find the completed job IDs in [the jobs list](http://127.0.0.1:8013/api/lif/jobs). The IDs identify folders in `.results/`. Set the following variables in the terminal that will run the experiments.
+2. Find the completed job IDs in [the jobs list](http://127.0.0.1:8013/api/lif/jobs). The IDs identify folders in `study/.results/`. Set the following variables in the terminal that will run the experiments.
 
 ```sh
 export SAM_BASE_SAM=replace_with_sam_job_id
 export SAM_BASE_CELLPOSE=replace_with_cellpose_job_id
-uv run --locked sam-playground experiments templates
+uv run sam experiments templates
 ```
 
-3. For custom fields copy the printed directory's `round-01.yaml` to `experiments/round-01.local.yaml`. Set the named XY origins for the 256-pixel review crops. Local plans override the bundled defaults. Use a separate SAM_HOME for a different study. The smaller [example](../experiments/example.yaml) can be run with `uv run --locked sam-playground experiments run experiments/example.yaml` in a separate workspace containing matching baseline jobs.
+3. For custom fields copy the printed directory's `round-01.yaml` to `study/experiments/round-01.local.yaml`. Set the named XY origins for the 256-pixel review crops. Local plans override the bundled defaults. Use a separate SAM_HOME for a different study. The smaller [example](../experiments/example.yaml) can be run with `uv run sam experiments run experiments/example.yaml` in a separate workspace containing matching baseline jobs.
 4. Run the full comparison in this order. Keep the Mac awake. There is no time cutoff.
 
 ```sh
-caffeinate -i uv run --locked sam-playground experiments run round-01
-uv run --locked sam-playground experiments sweep
-uv run --locked sam-playground experiments review
-caffeinate -i uv run --locked sam-playground experiments run round-02
+caffeinate -i uv run sam experiments run round-01
+uv run sam experiments sweep
+uv run sam experiments review
+caffeinate -i uv run sam experiments run round-02
 ```
 
-Check progress with `uv run --locked sam-playground experiments status`. Resume with `uv run --locked sam-playground experiments resume round-02`, substituting round-01 or the original YAML path as needed. Rerun sweep to resume reconstruction. Keep the baseline IDs, settings, local plans and cache directories unchanged. Do not run multiple supervisors for the same batch.
+Check progress with `uv run sam experiments status`. Resume with `uv run sam experiments resume round-02`, substituting round-01 or the original YAML path as needed. Rerun sweep to resume reconstruction. Keep the baseline IDs, settings, local plans and cache directories unchanged. Do not run multiple supervisors for the same batch.
 
 ## Storage and compatibility
 

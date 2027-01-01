@@ -32,3 +32,6 @@ studies/
 exports/
 *.zip
 .sam-import-*/
+
+/imports/*
+!/imports/.gitkeep
